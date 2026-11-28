@@ -361,25 +361,23 @@ export const basisLabels: Record<PriceBasis, string> = {
 };
 export const basisDescriptions: Record<PriceBasis, string> = {
   adjusted:
-    "Base: ajustada por proventos e por eventos (desdobramento, grupamento e bonificação), pela metodologia da brapi.dev.",
+    "Base: ajustada por proventos e por eventos (desdobramento, grupamento e bonificação).",
   nominal: "Base: sem ajuste, com o preço negociado em cada pregão.",
 };
 export const sourceLabels: Record<PriceSource, string> = {
-  brapi: "brapi.dev",
+  brapi: "cotações de mercado",
   escola: "fechamentos consolidados pela Escola do Dividendo",
-  agf: "AGF, no trecho com o preço negociado",
+  agf: "histórico de preço negociado",
 };
 export const unavailableMessages: Record<
   UnavailableReason | "empty" | "error" | "invalid",
   string
 > = {
-  no_token:
-    "O histórico de preços desta ação ainda não está disponível: o acesso atual à brapi.dev cobre só algumas ações.",
-  not_covered: "A brapi.dev não oferece o histórico de preços desta ação.",
-  budget:
-    "O limite diário de consultas à brapi.dev foi atingido. O histórico volta a ser consultado mais tarde.",
+  no_token: "O histórico de preços desta ação não está disponível no momento.",
+  not_covered: "O histórico de preços desta ação não está disponível no momento.",
+  budget: "O histórico de preços desta ação não está disponível no momento.",
   provider_error:
-    "A brapi.dev não respondeu agora. O histórico será consultado de novo mais tarde.",
+    "O histórico de preços desta ação não está disponível no momento.",
   empty: "Ainda não há fechamentos nesta base para esta ação.",
   error: "Não foi possível carregar o histórico de preços.",
   invalid: "Histórico de preços indisponível para este código.",
@@ -438,7 +436,6 @@ export function rowTooltip(
     ]);
     lines.push(["Base", "nominal, sem ajuste"]);
     lines.push(["Status", options.marker?.stale ? "defasada" : "mais recente"]);
-    lines.push(["Fonte", "brapi.dev"]);
     return {
       title: markerTitle(
         options.marker ?? { checkedAt: null, stale: false },

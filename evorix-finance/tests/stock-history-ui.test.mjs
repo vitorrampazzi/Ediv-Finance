@@ -263,8 +263,8 @@ test("formats: per share, reais, compact axis, payout and source", () => {
   assert.equal(formatPayoutPercent(45.2), "45,2%");
   assert.equal(formatPayoutPercent(110.5), "110,5%");
   assert.equal(
-    dividendSourceNote(history([])),
-    "Fonte: AGF, snapshot de 26/10/2026, agrupado por data de pagamento.",
+    dividendSourceNote(),
+    "Agrupado por data de pagamento.",
   );
 });
 

@@ -17,10 +17,10 @@ export function PageLoading() {
         className="mt-6 space-y-5 motion-safe:animate-pulse"
       >
         <div className="h-7 w-2/3 max-w-md rounded bg-evo-border/30" />
-        <div className="h-4 w-4/5 max-w-lg rounded bg-evo-border/20" />
+        <div className="h-4 w-4/5 max-w-lg rounded bg-evo-bgSec" />
         <div className="space-y-4 border-t border-evo-border pt-6">
           {[0, 1, 2].map((item) => (
-            <div key={item} className="h-14 rounded-lg bg-evo-card/40" />
+            <div key={item} className="h-14 rounded-lg bg-evo-bgSec" />
           ))}
         </div>
       </div>

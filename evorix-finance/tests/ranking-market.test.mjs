@@ -566,14 +566,18 @@ test("rota pública: lista geral fora do ar ainda responde com a margem da pesqu
     result.headers.get("cache-control"),
     "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
   );
+  // Top three by the margin shown, ranks 1 to 3: VIVT3 (research 20.00) beats
+  // BBSE3 (no margin), which goes last among the publication's four entries.
   assert.deepEqual(
     result.body.entries.map((entry) => [
+      entry.rank,
       entry.ticker,
       entry.market.quote.freshness,
       entry.market.safetyMargin,
     ]),
     [
       [
+        1,
         "TIMS3",
         "unavailable",
         {
@@ -584,6 +588,7 @@ test("rota pública: lista geral fora do ar ainda responde com a margem da pesqu
         },
       ],
       [
+        2,
         "ALOS3",
         "unavailable",
         {
@@ -594,11 +599,22 @@ test("rota pública: lista geral fora do ar ainda responde com a margem da pesqu
         },
       ],
       [
-        "BBSE3",
+        3,
+        "VIVT3",
         "unavailable",
-        { percent: null, basis: "unavailable", price: null, checkedAt: null },
+        {
+          percent: "20.00",
+          basis: "research",
+          price: null,
+          checkedAt: "2026-10-22T12:00:00.000Z",
+        },
       ],
     ],
+  );
+  assert.equal(result.body.entries.length, 3);
+  assert.equal(
+    result.body.entries.some((entry) => entry.ticker === "BBSE3"),
+    false,
   );
   brapi.failList = false;
 });
@@ -648,15 +664,16 @@ test("rota pública: cotação e margem dinâmica sem expor teto nem preço da p
   ]);
   assert.deepEqual(
     result.body.entries.map((entry) => [
+      entry.rank,
       entry.ticker,
       entry.market.quote.price,
       entry.market.safetyMargin.percent,
       entry.market.safetyMargin.basis,
     ]),
     [
-      ["TIMS3", "19.62000000", "40.07", "market"],
-      ["ALOS3", "25.10000000", "7.55", "market"],
-      ["BBSE3", "37.89000000", "8.26", "market"],
+      [1, "TIMS3", "19.62000000", "40.07", "market"],
+      [2, "VIVT3", null, "20.00", "research"],
+      [3, "BBSE3", "37.89000000", "8.26", "market"],
     ],
   );
   const json = JSON.stringify(result.body);
@@ -677,6 +694,80 @@ test("rota pública: cotação e margem dinâmica sem expor teto nem preço da p
   assert.deepEqual(brapi.calls, [
     "/api/quote/list?limit=2000&sortBy=volume&sortOrder=desc",
   ]);
+});
+
+// Fictitious data only: ceiling 10,00 and quotes 5 and 8 in the fixtures.
+test("rota pública: ausente vai para o fim e menos de três empresas devolve só as existentes", async () => {
+  publish(6, [
+    { rank: 1, ticker: "AAAA3", companyName: "Empresa A", dividendAnalysis: analysis(null, null, null) },
+    { rank: 2, ticker: "BBBB3", companyName: "Empresa B", dividendAnalysis: analysis("10.00", "8.00", "0.10") },
+    { rank: 3, ticker: "CCCC3", companyName: "Empresa C", dividendAnalysis: analysis("10.00", "8.00", "0.05") },
+  ]);
+  brapi.list = [catalogStock("CCCC3", 5)];
+  brapi.failList = false;
+  advance(16 * 60_000);
+  const three = await call("/api/rankings/public");
+  assert.equal(three.status, 200);
+  assert.deepEqual(
+    three.body.entries.map((entry) => [entry.rank, entry.ticker, entry.market.safetyMargin.percent]),
+    [
+      [1, "CCCC3", "50.00"],
+      [2, "BBBB3", "10.00"],
+      [3, "AAAA3", null],
+    ],
+  );
+  assert.equal(three.body.totalEntries, 3);
+
+  publish(7, [
+    { rank: 1, ticker: "BBBB3", companyName: "Empresa B", dividendAnalysis: analysis("10.00", "8.00", "0.10") },
+    { rank: 2, ticker: "CCCC3", companyName: "Empresa C", dividendAnalysis: analysis("10.00", "8.00", "0.05") },
+  ]);
+  brapi.list = [catalogStock("CCCC3", 5)];
+  advance(16 * 60_000);
+  const two = await call("/api/rankings/public");
+  assert.equal(two.status, 200);
+  assert.deepEqual(
+    two.body.entries.map((entry) => [entry.rank, entry.ticker]),
+    [
+      [1, "CCCC3"],
+      [2, "BBBB3"],
+    ],
+  );
+  assert.equal(two.body.totalEntries, 2);
+  brapi.list = [];
+});
+
+test("rota pública: cotação válida que falha depois usa a última (defasada) e a ordem segue esse valor", async () => {
+  publish(8, [
+    { rank: 1, ticker: "DDDD3", companyName: "Empresa D", dividendAnalysis: analysis("10.00", "8.00", "0.01") },
+    { rank: 2, ticker: "EEEE3", companyName: "Empresa E", dividendAnalysis: analysis("10.00", "8.00", "0.02") },
+  ]);
+  advance(16 * 60_000);
+  brapi.failList = false;
+  brapi.list = [catalogStock("DDDD3", 5)];
+  const fresh = await call("/api/rankings/public");
+  assert.equal(fresh.status, 200);
+  assert.deepEqual(
+    fresh.body.entries.map((entry) => [entry.ticker, entry.market.safetyMargin.percent, entry.market.safetyMargin.basis]),
+    [
+      ["DDDD3", "50.00", "market"],
+      ["EEEE3", "2.00", "research"],
+    ],
+  );
+  advance(16 * 60_000);
+  brapi.failList = true;
+  const stale = await call("/api/rankings/public");
+  brapi.failList = false;
+  assert.equal(stale.status, 200);
+  assert.deepEqual(
+    stale.body.entries.map((entry) => [entry.rank, entry.ticker, entry.market.safetyMargin.percent]),
+    [
+      [1, "DDDD3", "50.00"],
+      [2, "EEEE3", "2.00"],
+    ],
+  );
+  assert.equal(JSON.stringify(stale.body).includes("ceilingPrice"), false);
+  brapi.list = [];
 });
 
 test("/api/rankings/market: autenticação, sem cache e os 5 exemplos do corretor pela rota", async () => {

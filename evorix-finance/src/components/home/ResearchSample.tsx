@@ -17,7 +17,7 @@ import "./public-home.css";
 
 // Static copy, shown while loading too, so the skeleton and the list share its height.
 const publicationNote =
-  "DY e P/L da pesquisa publicada; a margem de segurança acompanha a cotação da brapi.dev. Margem de segurança não representa retorno garantido.";
+  "DY e P/L da pesquisa publicada; a margem de segurança acompanha a cotação de mercado. Margem de segurança não representa retorno garantido.";
 
 export function ResearchSample({
   showAccessActions = true,
@@ -40,8 +40,8 @@ export function ResearchSample({
               Pesquisas de ações
             </h2>
             <p className="ph-section-description">
-              As três primeiras empresas da publicação mais recente, na ordem da
-              pesquisa da Escola do Dividendo.
+              As três empresas de maior margem de segurança da publicação mais
+              recente da Escola do Dividendo.
             </p>
           </div>
         </header>
@@ -69,7 +69,7 @@ export function ResearchSample({
                           <strong className="block h-[1lh] w-3/5 rounded-full bg-evo-border/30 text-transparent">
                             &nbsp;
                           </strong>
-                          <span className="block h-[1lh] w-2/5 rounded-full bg-evo-border/20 text-transparent">
+                          <span className="block h-[1lh] w-2/5 rounded-full bg-evo-bgSec text-transparent">
                             &nbsp;
                           </span>
                         </span>
@@ -90,7 +90,7 @@ export function ResearchSample({
                             </span>
                             {key === "safetyMargin" && (
                               <small className="ph-ranking-qualifier">
-                                <span className="block h-[1lh] w-24 rounded-full bg-evo-border/20 text-transparent">
+                                <span className="block h-[1lh] w-24 rounded-full bg-evo-bgSec text-transparent">
                                   &nbsp;
                                 </span>
                               </small>

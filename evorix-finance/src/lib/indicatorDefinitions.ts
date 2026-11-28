@@ -69,7 +69,7 @@ export const indicatorHelp: Record<IndicatorKey, IndicatorHelp> = {
     layers: [
       {
         label: WHAT,
-        text: "A cotação da ação na bolsa, consultada na brapi.dev. É a mesma no ranking e na página da empresa.",
+        text: "A cotação da ação na bolsa. É a mesma no ranking e na página da empresa.",
       },
       {
         label: READ,
@@ -695,7 +695,7 @@ const formatHints: Record<string, string> = {
 /**
  * Help of a column of the research table. `label` is the column name as the
  * spreadsheet writes it, kept as the title so the reader can match both.
- * `market` says the table shows the brapi.dev quote and the dynamic margin;
+ * `market` says the table shows the market quote and the dynamic margin;
  * without it (publication preview) price and margin are the spreadsheet's.
  */
 export function columnHelp(

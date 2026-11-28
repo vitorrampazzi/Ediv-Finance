@@ -59,7 +59,7 @@ function boot({ saved = null, dark = false, blocked = false } = {}) {
 test("boot applies saved appearance before React and sets browser chrome color", () => {
   const page = boot({ saved: "light", dark: true });
   assert.equal(page.document.documentElement.dataset.theme, "light");
-  assert.equal(page.document.metaColor, "#f7f8f6");
+  assert.equal(page.document.metaColor, "#ffffff");
   assert.equal(page.store.getSnapshot().preference, "light");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(
@@ -76,7 +76,7 @@ test("app starts light independent of operating system and ignores system change
     const page = boot({ dark });
     assert.equal(page.store.getSnapshot().theme, "light");
     assert.equal(page.document.documentElement.dataset.theme, "light");
-    assert.equal(page.document.metaColor, "#f7f8f6");
+    assert.equal(page.document.metaColor, "#ffffff");
     page.systemChange(!dark);
     assert.equal(page.store.getSnapshot().theme, "light");
     page.store.setPreference("dark");
@@ -197,7 +197,7 @@ test("stylesheet is light without the boot script and only dark requests the her
     "utf8",
   );
   const base = css.match(/:root \{([^}]+)\}/)[1];
-  assert.ok(base.includes("--ediv-canvas: #f7f8f6;"));
+  assert.ok(base.includes("--ediv-canvas: #ffffff;"));
   assert.ok(base.includes("color-scheme: light;"));
   assert.ok(
     css
@@ -212,5 +212,5 @@ test("stylesheet is light without the boot script and only dark requests the her
   assert.equal(photo.length, 1);
   assert.ok(photo[0][1].includes(':root[data-theme="dark"]'));
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('<meta name="theme-color" content="#f7f8f6" />'));
+  assert.ok(html.includes('<meta name="theme-color" content="#ffffff" />'));
 });

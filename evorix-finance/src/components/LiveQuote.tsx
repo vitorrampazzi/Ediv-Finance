@@ -66,16 +66,6 @@ export function MarketMarginCell({ view }: { view: MarketView }) {
   );
 }
 
-// "brapi.dev", never "tempo real".
-function sourceShort(quote: LiveQuote, stale: boolean) {
-  return [
-    stale ? "defasada" : null,
-    quote.source,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
 const variants = {
   research: {
     root: "live-quote-block mb-12 border-b border-fmk-line pb-8",
@@ -147,9 +137,9 @@ export function MarketQuotePanel({
         <Heading id={id} className={style.heading}>
           Cotação atual
         </Heading>
-        {live && quote && (
+        {price.state === "stale" && (
           <p className={style.meta} title={price.title} data-market-source>
-            {sourceShort(quote, price.state === "stale")}
+            defasada
           </p>
         )}
       </div>
@@ -157,7 +147,7 @@ export function MarketQuotePanel({
         <div className="live-quote-body">
           {price.state === "loading" ? (
             <p role="status" className={style.empty}>
-              Consultando a cotação na brapi.dev…
+              Consultando a cotação de mercado…
             </p>
           ) : price.state === "unavailable" ? (
             <p className={style.empty} data-market-quote-unavailable>
@@ -194,14 +184,12 @@ export function MarketQuotePanel({
               </p>
               {price.state === "stale" && (
                 <p className={style.meta + " mt-2"} data-market-quote-stale>
-                  Defasada: a consulta mais recente falhou; esta é a última
-                  cotação válida.
+                  Defasada. Última cotação válida disponível.
                 </p>
               )}
               {price.state === "research" && (
                 <p className={style.meta + " mt-2"} data-market-quote-research>
-                  Sem cotação válida da brapi.dev agora: este é o preço da
-                  pesquisa.
+                  Sem cotação válida agora: este é o preço da pesquisa.
                 </p>
               )}
             </>
@@ -262,7 +250,7 @@ export function MarketQuotePanel({
           </dl>
         )}
         <p className={style.note}>
-          A cotação vem da brapi.dev. DY e P/L ficam como na data
+          O preço é a cotação da ação na bolsa. DY e P/L ficam como na data
           da pesquisa; a margem de segurança acompanha a cotação.
         </p>
       </div>

@@ -1349,12 +1349,17 @@ test("A pelas rotas: /api/rankings/market com os 5 exemplos e /api/rankings/publ
   assert.ok(market.body.entries.every((item) => item.ceilingPrice === "10.00"));
   const top = await call("/api/rankings/public");
   assert.equal(top.status, 200);
+  // Public top three by margin (ranks 1 to 3): BBSE3 60, PETR4 50, VALE3 20.
   assert.deepEqual(publicMargins(top.body), [
+    ["BBSE3", "60.00", "market"],
     ["PETR4", "50.00", "market"],
     ["VALE3", "20.00", "market"],
-    ["ITUB4", "0.00", "market"],
   ]);
-  // Another publication puts the other two on top.
+  assert.deepEqual(
+    top.body.entries.map((item) => item.rank),
+    [1, 2, 3],
+  );
+  // Another publication: the margins decide again, not the research rank.
   publish(2, [
     entry(1, "TIMS3", "10.00"),
     entry(2, "BBSE3", "10.00"),
@@ -1362,9 +1367,9 @@ test("A pelas rotas: /api/rankings/market com os 5 exemplos e /api/rankings/publ
   ]);
   const next = await call("/api/rankings/public");
   assert.deepEqual(publicMargins(next.body), [
-    ["TIMS3", "-20.00", "market"],
     ["BBSE3", "60.00", "market"],
     ["PETR4", "50.00", "market"],
+    ["TIMS3", "-20.00", "market"],
   ]);
   const json = JSON.stringify(next.body);
   for (const hidden of [

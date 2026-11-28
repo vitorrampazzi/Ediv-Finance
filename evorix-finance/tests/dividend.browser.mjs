@@ -347,7 +347,7 @@ try {
   await page.goto(origin + "/app/ranking");
   await page.waitForLoadState("networkidle");
   await run(
-    "Ranking: 10→20→90/fim com foco e contagem, 7 colunas e ordem exata",
+    "Ranking: 10→20→90/fim com foco e contagem, Posição e 7 colunas, ordem exata",
     async () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         "Ranking de Ações",
@@ -355,8 +355,10 @@ try {
       assert.deepEqual(
         await table
           .locator("thead th")
-          .evaluateAll((nodes) => nodes.map((node) => node.dataset.column)),
-        rankingColumns.map((column) => column.key),
+          .evaluateAll((nodes) =>
+            nodes.map((node) => node.dataset.column ?? node.textContent.trim()),
+          ),
+        ["Posição", ...rankingColumns.map((column) => column.key)],
       );
       await page.mouse.move(0, 0);
       await page.keyboard.press("Tab");
@@ -372,7 +374,7 @@ try {
           );
         if (column.key === "referencePrice")
           await expect(page.getByRole("tooltip")).toContainText(
-            "da brapi.dev",
+            "em reais (R$)",
           );
         await header.press("Escape");
       }
@@ -441,10 +443,10 @@ try {
       ).toHaveText("−0,91%");
       await expect(cell(tim, "referencePrice")).toHaveAttribute(
         "title",
-        "Cotação brapi.dev.",
+        "Cotação de mercado.",
       );
       await expect(cell(tim, "referencePrice").locator(".sr-only")).toHaveText(
-        "Cotação brapi.dev.",
+        "Cotação de mercado.",
       );
       assert.equal(
         safetyMarginPercent("32.74", "19.62000000"),
@@ -486,7 +488,7 @@ try {
       await expect(sub(stale, "safetyMargin")).toHaveText("defasada");
       await expect(cell(stale, "safetyMargin")).toHaveAttribute(
         "title",
-        /Defasada: a consulta mais recente falhou/,
+        /Defasada. Última cotação válida disponível./,
       );
       // No valid ceiling: the price still shows, the margin is not informed.
       const noCeiling = rowOf("SYN16");
@@ -528,7 +530,7 @@ try {
       const hint = page.locator(".dividend-table-hint");
       assert.doesNotMatch(await hint.textContent(), /\b\d{2}\/\d{2}\/\d{4}\b/);
       await expect(hint).toContainText(
-        "Preço de mercado: cotação da brapi.dev.",
+        "Preço de mercado: cotação da ação na bolsa.",
       );
       await expect(hint).toContainText(
         "Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto, recalculada a cada cotação",
@@ -569,7 +571,7 @@ try {
         await expect(value(row, "safetyMargin")).toHaveText(margin);
         await expect(cell(row, "safetyMargin")).toHaveAttribute(
           "title",
-          `Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto = (R$ 10,00 − ${price}) ÷ R$ 10,00 = ${margin}. Preço-teto da pesquisa; cotação brapi.dev.`,
+          `Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto = (R$ 10,00 − ${price}) ÷ R$ 10,00 = ${margin}. Preço-teto da pesquisa.`,
         );
       }
       await page.screenshot({ path: output + "/broker-examples.png" });
@@ -581,7 +583,8 @@ try {
     async () => {
       await page.goto(origin + "/app/ranking?prazo=6&ordem=potential");
       await expect(page.locator(".dividend-table tbody tr")).toHaveCount(10);
-      await expect(page.getByLabel("Ordenar ranking")).toHaveValue("rank");
+      // Old or unknown "ordem" values open on the default: the margin.
+      await expect(page.getByLabel("Ordenar ranking")).toHaveValue("safety");
       await page.getByLabel("Buscar empresa ou ticker").fill("TIMS3");
       await expect(page.locator(".dividend-table tbody tr")).toHaveCount(1);
       await page.getByLabel("Buscar empresa ou ticker").fill("");
@@ -618,10 +621,18 @@ try {
           .allTextContents(),
         expected.slice(0, 10).map((entry) => entry.ticker),
       );
-      await page.getByLabel("Ordenar ranking").selectOption("rank");
+      // The old "Ordem da planilha" is gone: the name order is the other one.
       await expect(
-        page.locator(".dividend-table tbody tr").first().locator("td").first(),
-      ).toHaveText(entries[0].ticker);
+        page.getByLabel("Ordenar ranking").locator("option"),
+      ).toHaveText(["Maior margem de segurança", "Nome da empresa"]);
+      await page.getByLabel("Ordenar ranking").selectOption("name");
+      await page.getByLabel("Ordenar ranking").selectOption("safety");
+      await expect(
+        page
+          .locator(".dividend-table tbody tr")
+          .first()
+          .locator('td[data-column="ticker"]'),
+      ).toHaveText(expected[0].ticker);
       await page
         .getByRole("button", { name: "Ver mais ações", exact: true })
         .click();
@@ -663,7 +674,7 @@ try {
         "loading",
       );
       await expect(cell(tim, "referencePrice").locator(".sr-only")).toHaveText(
-        "Consultando a cotação na brapi.dev.",
+        "Consultando a cotação de mercado.",
       );
       const measure = () =>
         page.evaluate(() => ({
@@ -966,7 +977,7 @@ try {
       ).toHaveText("R$ 19,62");
       await expect(
         stat("Preço de mercado").locator("[data-summary-sub]"),
-      ).toHaveText("brapi.dev");
+      ).toHaveText("");
       await expect(
         stat("Margem de segurança").locator("[data-summary-value]"),
       ).toHaveText("40,07%");
@@ -1017,9 +1028,7 @@ try {
           ["previousClose", "Fechamento anterior", "R$ 19,80"],
         ],
       );
-      await expect(block.locator("[data-market-source]")).toHaveText(
-        "brapi.dev",
-      );
+      await expect(block.locator("[data-market-source]")).toHaveCount(0);
       await expect(
         block.locator('[data-market-quote-field="ceiling"]'),
       ).toContainText("R$ 32,74");
@@ -1334,7 +1343,7 @@ try {
       await expect(value(tim, "safetyMargin")).toHaveText("40,07%");
       await expect(sub(tim, "safetyMargin")).toHaveText("defasada");
       await expect(page.locator(".dividend-table-hint")).toContainText(
-        "última cotação válida da brapi.dev",
+        "última cotação válida; os valores aparecem como defasados",
       );
       market.failRanking = false;
       await page.clock.fastForward("02:10");

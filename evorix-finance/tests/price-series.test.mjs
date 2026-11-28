@@ -431,7 +431,7 @@ test("bases: nominal é o rawClose, ajustada é o adjustedClose, nada ajustado d
     to: "2026-11-05",
     segments: [{ from: "2025-03-14", to: "2026-11-05", source: "brapi" }],
     notes: [
-      "Preços ajustados por proventos e eventos pela brapi, sem ajuste próprio da Escola.",
+      "Preços ajustados por proventos e por eventos (desdobramento, grupamento e bonificação).",
     ],
   });
   assert.equal(adjusted.unavailableReason, null);
@@ -684,7 +684,7 @@ test("nominal sem token: AGF e Escola, prioridade, lacunas e feriados", () => {
     { from: "2026-10-23", to: "2026-11-05", source: "escola" },
   ]);
   assert.deepEqual(result.coverage.notes, [
-    "O histórico mais antigo da AGF foi ajustado por um método não documentado e não é usado.",
+    "O trecho mais antigo do histórico mistura bases de preço e não é usado.",
   ]);
   assert.deepEqual(logs, []);
   assert.equal(result.latestQuote.connect, true);

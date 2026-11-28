@@ -167,6 +167,12 @@ Rotas:
   - O ranking e a página logada da empresa usam só esta rota para preço e
     margem.
 - `GET /api/rankings/public`:
+  - devolve as 3 empresas de maior margem de segurança exibida, com `rank` 1,
+    2 e 3 nessa ordem (`ranking-order.mjs`). Margem ausente vai para o fim;
+    empate de margem segue o `rank` da pesquisa;
+  - as cotações de todas as empresas da publicação vêm em uma só leitura da
+    lista geral, e a margem exibida é a de `market.safetyMargin.percent`
+    (cotação válida, senão a última válida, senão a da pesquisa);
   - cada uma das 3 entradas ganha `market: { quote, safetyMargin }`, e a
     resposta ganha `market` no nível de cima;
   - o teto não é exposto;

@@ -211,8 +211,8 @@ function PublicCompany() {
           <h1 className="display-title text-3xl sm:text-4xl">{name}</h1>
         </div>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-evo-textSec">
-          {entry.companyName} está entre as três primeiras empresas da pesquisa
-          de dividendos da Escola do Dividendo. Abaixo estão os indicadores
+          {entry.companyName} está entre as três empresas de maior margem de
+          segurança da pesquisa de dividendos da Escola do Dividendo. Abaixo estão os indicadores
           abertos e o que a pesquisa completa reúne.
         </p>
       </header>
@@ -246,7 +246,7 @@ function PublicCompany() {
         <p className="mt-3 text-xs leading-5 text-evo-textSec">
           Fonte: pesquisa da Escola do Dividendo. DY e P/L são estimativas da
           pesquisa e não mudam com a cotação. A margem
-          de segurança acompanha a cotação da brapi.dev. Margem de
+          de segurança acompanha a cotação de mercado. Margem de
           segurança não representa retorno garantido. Conteúdo educativo, sem
           recomendação individual de investimento.
         </p>

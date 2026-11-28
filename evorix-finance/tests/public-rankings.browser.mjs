@@ -411,7 +411,7 @@ try {
         await expect(field).toHaveAttribute("data-market-state", margin[i][1]);
       }
       await expect(section.locator(".ph-ranking-publication p")).toContainText(
-        "a margem de segurança acompanha a cotação da brapi.dev",
+        "a margem de segurança acompanha a cotação de mercado",
       );
       // The ceiling never reaches a public page.
       await expect(section).not.toContainText("R$ 1,00");
@@ -484,10 +484,10 @@ try {
       );
       await expect(indicator.locator("[data-indicator-value]")).toHaveAttribute(
         "title",
-        "Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto: 20,00%, com a cotação brapi.dev de R$ 0,80. O preço-teto está na pesquisa completa.",
+        "Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto: 20,00%, com a cotação de R$ 0,80. O preço-teto está na pesquisa completa.",
       );
       await expect(page.locator("article")).toContainText(
-        "DY e P/L são estimativas da pesquisa e não mudam com a cotação. A margem de segurança acompanha a cotação da brapi.dev.",
+        "DY e P/L são estimativas da pesquisa e não mudam com a cotação. A margem de segurança acompanha a cotação de mercado.",
       );
       // Quote of the same public answer: summary, so no session or R$ change.
       const block = page.locator("[data-market-quote]");
@@ -508,9 +508,7 @@ try {
       await expect(
         block.locator('[data-market-quote-field="ceiling"]'),
       ).toHaveCount(0);
-      await expect(block.locator("[data-market-source]")).toHaveText(
-        "brapi.dev",
-      );
+      await expect(block.locator("[data-market-source]")).toHaveCount(0);
       await expect(page.locator("article")).not.toContainText("R$ 1,00");
       assert.doesNotMatch(
         await page.locator("body").innerText(),
@@ -531,7 +529,7 @@ try {
       await expect(block).toHaveAttribute("data-market-quote", "stale");
       await expect(block.locator("[data-market-quote-stale]")).toBeVisible();
       await expect(block.locator("[data-market-source]")).toHaveText(
-        "defasada · brapi.dev",
+        "defasada",
       );
       await expect(indicator.locator("[data-indicator-value]")).toHaveText(
         margins.stale,
@@ -1035,7 +1033,7 @@ try {
             .every((call) => !call.includes("/price-series/")),
           "A página não pede a série de preços",
         );
-        // One stacked bar per year, by AGF type, paid and scheduled.
+        // One stacked bar per year, by type, paid and scheduled.
         const history = stockHistory("TIMS3");
         const annual = groupDividendsByType(history, "Anual", "Máx");
         const { rows, matched } = attachPayout(annual, annualHistory.payout);
@@ -1079,7 +1077,7 @@ try {
           matched,
         );
         await expect(dividends.locator("[data-dividend-source]")).toHaveText(
-          "Fonte: AGF, snapshot de 26/10/2026, agrupado por data de pagamento.",
+          "Agrupado por data de pagamento. Hachurado: pagamentos já anunciados e ainda não pagos.",
         );
         await expect(dividends.locator("[data-payout-note]")).toContainText(
           "informado pela equipe na publicação",

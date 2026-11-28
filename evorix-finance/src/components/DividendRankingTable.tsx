@@ -73,11 +73,15 @@ export function DividendRankingTable({
   complete = false,
   showRank = false,
   market,
+  positions,
 }: {
   entries: DividendTableEntry[];
   researchLink?: (ticker: string) => string;
   complete?: boolean;
   showRank?: boolean;
+  // "Posição" by ticker, in the margin order of the whole publication. Without
+  // it the column shows the research rank.
+  positions?: ReadonlyMap<string, number> | null;
   // Without it (publication preview) the cells are the spreadsheet's.
   market?: RankingMarketCells;
 }) {
@@ -101,7 +105,7 @@ export function DividendRankingTable({
             : "Resumo do ranking. Abra uma empresa para consultar as informações completas."}{" "}
           {market
             ? market.note
-            : "Preço de mercado de referência da planilha; sem cotação da brapi.dev."}
+            : "Preço de mercado de referência da planilha."}
           {complete &&
             " Role a tabela na horizontal para consultar todas as colunas."}
         </p>
@@ -161,7 +165,7 @@ export function DividendRankingTable({
                     content={
                       column.label +
                       (column.key === "referencePrice" && market
-                        ? " da brapi.dev, em reais (R$). Sem cotação válida, aparece o preço da pesquisa, com a data."
+                        ? ", em reais (R$). Sem cotação válida, aparece o preço da pesquisa."
                         : column.key === "safetyMargin" && market
                           ? ": (preço-teto − cotação de mercado) ÷ preço-teto, com duas casas e recalculada a cada cotação. Fica negativa quando a cotação passa do teto e não representa retorno garantido."
                           : column.key === "ceilingPrice"
@@ -192,7 +196,7 @@ export function DividendRankingTable({
               <tr key={entry.ticker}>
                 {showRank && (
                   <td className="font-numbers" data-format="number">
-                    {entry.rank}
+                    {positions?.get(entry.ticker) ?? entry.rank}
                   </td>
                 )}
                 {columns.map((column) => {

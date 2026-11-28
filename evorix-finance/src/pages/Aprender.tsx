@@ -115,7 +115,7 @@ function LearningSession({
       className="space-y-3 border-l-2 border-evo-accent pl-4 text-sm text-evo-textSec"
     >
       <p>{content ? "Atualizando aulas e progresso…" : "Carregando aulas…"}</p>
-      {!content && <div aria-hidden="true" className="h-20 rounded-lg bg-evo-card/50" />}
+      {!content && <div aria-hidden="true" className="h-20 rounded-lg bg-evo-bgSec" />}
     </div>
   );
   const [error, setError] = useState("");

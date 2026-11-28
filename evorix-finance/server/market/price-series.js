@@ -252,7 +252,7 @@ export function buildPriceSeries({
   }
   if (basis === "adjusted" && points.length)
     notes.push(
-      "Preços ajustados por proventos e eventos pela brapi, sem ajuste próprio da Escola.",
+      "Preços ajustados por proventos e por eventos (desdobramento, grupamento e bonificação).",
     );
   if (
     basis === "nominal" &&
@@ -261,7 +261,7 @@ export function buildPriceSeries({
     points.some((point) => point.source === "agf")
   )
     notes.push(
-      `O histórico mais antigo da AGF foi ajustado por um método não documentado e não é usado.`,
+      `O trecho mais antigo do histórico mistura bases de preço e não é usado.`,
     );
   if (basis === "nominal" && conflicts.length)
     notes.push(
@@ -274,7 +274,7 @@ export function buildPriceSeries({
   const usesBrapi = points.some((point) => point.source === "brapi");
   if (usesBrapi && brapi?.freshness === "stale")
     notes.push(
-      "A brapi não respondeu agora; o histórico dela vem da última consulta válida.",
+      "O histórico de preços vem da última consulta válida.",
     );
 
   if (conflicts.length)

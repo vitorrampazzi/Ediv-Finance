@@ -6,7 +6,11 @@ import { useAuth } from "../context/authContext";
 import { CompanyLogo } from "./CompanyLogo";
 import type { Entry } from "../lib/ranking";
 import { trackEvent } from "../lib/analytics";
-import { publicationMarket, type MarketView } from "../lib/marketData";
+import {
+  orderByDisplayedMargin,
+  publicationMarket,
+  type MarketView,
+} from "../lib/marketData";
 import { useRankingMarket } from "../hooks/useRankingMarket";
 import {
   formatDividendValue,
@@ -88,12 +92,23 @@ function MemberRankingHighlights() {
   const views = useMemo(
     () =>
       dividend
-        ? publicationMarket(entries.slice(0, 3), market, {
+        ? publicationMarket(entries, market, {
             id: publication?.id ?? null,
             publishedAt: publication?.updatedAt ?? null,
           }).views
         : null,
     [dividend, entries, market, publication?.id, publication?.updatedAt],
+  );
+  // The same order as /app/ranking (margin, then rank): the first three.
+  const highlights = useMemo(
+    () =>
+      views
+        ? orderByDisplayedMargin(entries, (ticker) => views.get(ticker)).slice(
+            0,
+            3,
+          )
+        : entries.slice(0, 3),
+    [views, entries],
   );
   useEffect(() => {
     const controller = new AbortController();
@@ -143,7 +158,7 @@ function MemberRankingHighlights() {
               "Abra uma empresa de exemplo para conhecer o formato da pesquisa."
             ) : (!publication && !error) ||
               entries.some((entry) => entry.dividendAnalysis) ? (
-              "Consulte as análises de dividendos: preço de mercado da brapi.dev, e a margem de segurança que acompanha a cotação."
+              "Consulte as análises de dividendos: preço de mercado, e a margem de segurança que acompanha a cotação."
             ) : (
               <>Leia a tese e confira o prazo de cada cenário.</>
             )}
@@ -210,7 +225,7 @@ function MemberRankingHighlights() {
                         </span>
                       </h3>
                       <p className="mt-1 text-xs">
-                        <span className="block h-[1lh] w-40 max-w-full rounded-full bg-evo-border/20 text-transparent">
+                        <span className="block h-[1lh] w-40 max-w-full rounded-full bg-evo-bgSec text-transparent">
                           &nbsp;
                         </span>
                       </p>
@@ -253,7 +268,7 @@ function MemberRankingHighlights() {
               : "Ranking de Ações"}
           </p>
           <div className="mt-3 border-t border-evo-border">
-            {entries.slice(0, 3).map((entry, index) => (
+            {highlights.map((entry, index) => (
               <Link
                 key={entry.ticker}
                 onClick={() =>

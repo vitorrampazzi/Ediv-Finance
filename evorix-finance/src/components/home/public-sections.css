@@ -1,6 +1,6 @@
 .ph-sample {
   border-block: 1px solid var(--ph-border, var(--ediv-line));
-  background: var(--ediv-inset);
+  background: var(--ediv-canvas);
 }
 .ph-public-ranking .ph-container {
   min-width: 0;
@@ -326,7 +326,7 @@
 }
 .ph-terms {
   border-block: 1px solid var(--ph-border, var(--ediv-line));
-  background: var(--ediv-inset);
+  background: var(--ediv-canvas);
   color-scheme: inherit;
 }
 .ph-terms-grid {

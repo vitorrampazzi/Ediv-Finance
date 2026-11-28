@@ -9,7 +9,7 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   border-block: 1px solid var(--ediv-border);
-  background: var(--ediv-inset);
+  background: var(--ediv-canvas);
   scrollbar-width: thin;
   scroll-padding-inline: 1rem;
 }
