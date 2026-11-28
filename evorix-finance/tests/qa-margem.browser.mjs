@@ -235,6 +235,8 @@ try {
   const marketCalls = () => market.calls.length;
 
   await page.goto(origin + "/app/ranking?visual=real");
+  // PETR4 is found by the search: the ranking orders by margin, not by rank.
+  await page.getByLabel("Buscar empresa ou ticker").fill("PETR4");
   await expect(cellValue("referencePrice")).toHaveText("R$ 5,00");
   await page.evaluate(() => {
     window.__qaSameDocument = "kept";

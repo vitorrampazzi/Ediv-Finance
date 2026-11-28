@@ -85,9 +85,9 @@ function Stat({
       >
         {children}
       </div>
-      {sub && (
+      {sub !== undefined && (
         <div
-          className="mt-1.5 font-fmk-mono text-xs text-fmk-dim"
+          className="mt-1.5 min-h-[1lh] font-fmk-mono text-xs text-fmk-dim"
           data-summary-sub
         >
           {sub}
@@ -559,7 +559,7 @@ function Indicators() {
       return {
         key,
         // The spreadsheet calls it "Cotação atual"; here that name belongs to
-        // the brapi.dev block, so the research price and margin say so.
+        // the market quote block, so the research price and margin say so.
         label:
           key === "referencePrice"
             ? "Preço da pesquisa"
@@ -627,9 +627,9 @@ function Indicators() {
           </div>
         }
       />
-      <div className="grid gap-x-16 gap-y-12 lg:grid-cols-2">
-        {groups.map((g, gi) => (
-          <div key={g.title} className={gi === 0 ? "lg:row-span-2" : ""}>
+      <div className="xl:columns-2 xl:gap-x-16">
+        {groups.map((g) => (
+          <div key={g.title} className="mb-12 break-inside-avoid last:mb-0">
             <h3 className="border-b border-fmk-line pb-2 font-fmk-serif text-xl">
               {g.title}
             </h3>

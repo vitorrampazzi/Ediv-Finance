@@ -2,7 +2,7 @@
 .ediv-account-header,
 .ediv-mobile-navigation {
   color: var(--ediv-text);
-  background: var(--ediv-inset);
+  background: var(--ediv-canvas);
   box-shadow: 0 1px 0 var(--ediv-subtle);
 }
 
@@ -315,7 +315,7 @@
   .ediv-site-header,
   .ediv-account-header,
   .ediv-mobile-navigation {
-    background: var(--ediv-inset);
+    background: var(--ediv-canvas);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

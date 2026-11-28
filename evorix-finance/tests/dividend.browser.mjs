@@ -189,6 +189,23 @@ const shownMargin = (ticker) =>
       (entry) => entry.ticker === ticker,
     ).safetyMargin.percent,
   );
+// Expected display order, written out on purpose and NOT imported from
+// ranking-order.mjs: the larger margin on screen first, a missing margin last,
+// and a tie goes to the smaller research rank.
+const expectedDisplayOrder = () => {
+  const percent = new Map(
+    rankingMarket(publication, market.quotes).entries.map((entry) => [
+      entry.ticker,
+      entry.safetyMargin.percent == null
+        ? -Infinity
+        : Number(entry.safetyMargin.percent),
+    ]),
+  );
+  return [...entries].sort(
+    (a, b) =>
+      percent.get(b.ticker) - percent.get(a.ticker) || a.rank - b.rank,
+  );
+};
 const money = (value) =>
   "R$ " +
   Number(value).toLocaleString("pt-BR", {
@@ -347,7 +364,7 @@ try {
   await page.goto(origin + "/app/ranking");
   await page.waitForLoadState("networkidle");
   await run(
-    "Ranking: 10→20→90/fim com foco e contagem, 7 colunas e ordem exata",
+    "Ranking: 10→20→90/fim com foco e contagem, Posição e 7 colunas, ordem exata",
     async () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         "Ranking de Ações",
@@ -355,8 +372,10 @@ try {
       assert.deepEqual(
         await table
           .locator("thead th")
-          .evaluateAll((nodes) => nodes.map((node) => node.dataset.column)),
-        rankingColumns.map((column) => column.key),
+          .evaluateAll((nodes) =>
+            nodes.map((node) => node.dataset.column ?? node.textContent.trim()),
+          ),
+        ["Posição", ...rankingColumns.map((column) => column.key)],
       );
       await page.mouse.move(0, 0);
       await page.keyboard.press("Tab");
@@ -372,7 +391,7 @@ try {
           );
         if (column.key === "referencePrice")
           await expect(page.getByRole("tooltip")).toContainText(
-            "da brapi.dev",
+            "em reais (R$)",
           );
         await header.press("Escape");
       }
@@ -400,14 +419,17 @@ try {
         "90 exibidas de 90 filtradas",
       );
       const marketColumns = ["referencePrice", "safetyMargin"];
-      for (let index = 0; index < entries.length; index++) {
+      const ordered = expectedDisplayOrder();
+      for (let index = 0; index < ordered.length; index++) {
         const row = table.locator("tbody tr").nth(index);
         const cells = await row
           .locator("th,td")
           .evaluateAll((nodes) => nodes.map((node) => node.textContent));
+        // The first cell is the Posição column: 1 to N in display order.
+        assert.equal(cells[0].trim(), String(index + 1), "Posição");
         const expected = rankingColumns.map((column) =>
           formatDividendValue(
-            dividendValue(entries[index], column.key),
+            dividendValue(ordered[index], column.key),
             column.format,
           ),
         );
@@ -421,11 +443,11 @@ try {
         // Every research column is exactly the spreadsheet's.
         rankingColumns.forEach((column, position) => {
           if (position && !marketColumns.includes(column.key))
-            assert.equal(cells[position], expected[position], column.key);
+            assert.equal(cells[position + 1], expected[position], column.key);
         });
         // The margin on screen is the one the server computed, two decimals.
         await expect(value(row, "safetyMargin")).toHaveText(
-          shownMargin(entries[index].ticker),
+          shownMargin(ordered[index].ticker),
         );
       }
       // Canonical quote, change below in the subtle color, source in title.
@@ -441,10 +463,10 @@ try {
       ).toHaveText("−0,91%");
       await expect(cell(tim, "referencePrice")).toHaveAttribute(
         "title",
-        "Cotação brapi.dev.",
+        "Cotação de mercado.",
       );
       await expect(cell(tim, "referencePrice").locator(".sr-only")).toHaveText(
-        "Cotação brapi.dev.",
+        "Cotação de mercado.",
       );
       assert.equal(
         safetyMarginPercent("32.74", "19.62000000"),
@@ -454,7 +476,7 @@ try {
       await expect(value(tim, "safetyMargin")).toHaveText("40,07%");
       await expect(cell(tim, "safetyMargin")).toHaveAttribute(
         "title",
-        "Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto = (R$ 32,74 − R$ 19,62) ÷ R$ 32,74 = 40,07%. Preço-teto da pesquisa; cotação brapi.dev.",
+        "Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto = (R$ 32,74 − R$ 19,62) ÷ R$ 32,74 = 40,07%. Preço-teto da pesquisa.",
       );
       // No valid quote: the research price and margin, with the research day.
       const allos = rowOf("ALOS3");
@@ -486,7 +508,7 @@ try {
       await expect(sub(stale, "safetyMargin")).toHaveText("defasada");
       await expect(cell(stale, "safetyMargin")).toHaveAttribute(
         "title",
-        /Defasada: a consulta mais recente falhou/,
+        /Defasada. Última cotação válida disponível./,
       );
       // No valid ceiling: the price still shows, the margin is not informed.
       const noCeiling = rowOf("SYN16");
@@ -528,7 +550,7 @@ try {
       const hint = page.locator(".dividend-table-hint");
       assert.doesNotMatch(await hint.textContent(), /\b\d{2}\/\d{2}\/\d{4}\b/);
       await expect(hint).toContainText(
-        "Preço de mercado: cotação da brapi.dev.",
+        "Preço de mercado: cotação da ação na bolsa.",
       );
       await expect(hint).toContainText(
         "Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto, recalculada a cada cotação",
@@ -569,7 +591,7 @@ try {
         await expect(value(row, "safetyMargin")).toHaveText(margin);
         await expect(cell(row, "safetyMargin")).toHaveAttribute(
           "title",
-          `Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto = (R$ 10,00 − ${price}) ÷ R$ 10,00 = ${margin}. Preço-teto da pesquisa; cotação brapi.dev.`,
+          `Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto = (R$ 10,00 − ${price}) ÷ R$ 10,00 = ${margin}. Preço-teto da pesquisa.`,
         );
       }
       await page.screenshot({ path: output + "/broker-examples.png" });
@@ -581,7 +603,8 @@ try {
     async () => {
       await page.goto(origin + "/app/ranking?prazo=6&ordem=potential");
       await expect(page.locator(".dividend-table tbody tr")).toHaveCount(10);
-      await expect(page.getByLabel("Ordenar ranking")).toHaveValue("rank");
+      // Old or unknown "ordem" values open on the default: the margin.
+      await expect(page.getByLabel("Ordenar ranking")).toHaveValue("safety");
       await page.getByLabel("Buscar empresa ou ticker").fill("TIMS3");
       await expect(page.locator(".dividend-table tbody tr")).toHaveCount(1);
       await page.getByLabel("Buscar empresa ou ticker").fill("");
@@ -598,30 +621,29 @@ try {
         .click();
       await expect(page.locator(".dividend-table tbody tr")).toHaveCount(20);
       // "Maior margem" orders by the margin on screen, dynamic or research.
-      await page.getByLabel("Ordenar ranking").selectOption("safety");
-      await expect(page.locator(".dividend-table tbody tr")).toHaveCount(10);
-      const percent = new Map(
-        rankingMarket(publication, market.quotes).entries.map((entry) => [
-          entry.ticker,
-          entry.safetyMargin.percent === null
-            ? -Infinity
-            : Number(entry.safetyMargin.percent),
-        ]),
-      );
-      const expected = [...entries].sort(
-        (a, b) =>
-          percent.get(b.ticker) - percent.get(a.ticker) || a.rank - b.rank,
-      );
+      // The list is already on "safety" and at 20 rows: choosing the same
+      // option again changes nothing, so the 20 visible rows are compared.
+      await expect(page.locator(".dividend-table tbody tr")).toHaveCount(20);
+      const expected = expectedDisplayOrder();
       assert.deepEqual(
         await page
           .locator('.dividend-table tbody td[data-column="ticker"]')
           .allTextContents(),
-        expected.slice(0, 10).map((entry) => entry.ticker),
+        expected.slice(0, 20).map((entry) => entry.ticker),
       );
-      await page.getByLabel("Ordenar ranking").selectOption("rank");
+      // The old "Ordem da planilha" is gone: the name order is the other one.
       await expect(
-        page.locator(".dividend-table tbody tr").first().locator("td").first(),
-      ).toHaveText(entries[0].ticker);
+        page.getByLabel("Ordenar ranking").locator("option"),
+      ).toHaveText(["Maior margem de segurança", "Nome da empresa"]);
+      await page.getByLabel("Ordenar ranking").selectOption("name");
+      await page.getByLabel("Ordenar ranking").selectOption("safety");
+      await expect(page.locator(".dividend-table tbody tr")).toHaveCount(10);
+      await expect(
+        page
+          .locator(".dividend-table tbody tr")
+          .first()
+          .locator('td[data-column="ticker"]'),
+      ).toHaveText(expected[0].ticker);
       await page
         .getByRole("button", { name: "Ver mais ações", exact: true })
         .click();
@@ -635,7 +657,9 @@ try {
         "research",
       );
       await expect(value(first, "referencePrice")).toHaveText("R$ 19,37");
-      await expect(value(first, "safetyMargin")).toHaveText("0,00%");
+      // Older version: research margins, largest first. Its margins are
+      // index/100, so the first row is the 89,00% one, not the rank-1 row.
+      await expect(value(first, "safetyMargin")).toHaveText("89,00%");
       await expect(sub(first, "safetyMargin")).toHaveText(
         "da pesquisa",
       );
@@ -644,12 +668,14 @@ try {
       );
       await page.getByLabel("Histórico de publicações").selectOption("");
       await expect(page.locator(".dividend-table tbody tr")).toHaveCount(10);
-      await expect(
-        cell(
-          page.locator(".dividend-table tbody tr").first(),
-          "referencePrice",
-        ),
-      ).toHaveAttribute("data-market-state", "market");
+      // Back on the current publication the market quote returns. Research
+      // margins (up to 89%) rank above TIMS3, so it is found by the search.
+      await page.getByLabel("Buscar empresa ou ticker").fill("TIMS3");
+      await expect(cell(rowOf("TIMS3"), "referencePrice")).toHaveAttribute(
+        "data-market-state",
+        "market",
+      );
+      await page.getByLabel("Buscar empresa ou ticker").fill("");
     },
   );
   await run(
@@ -657,13 +683,15 @@ try {
     async () => {
       holdMarket = true;
       await page.goto(origin + "/app/ranking?visual=real");
+      // TIMS3 is below the first 10 rows (research margins rank above it).
+      await page.getByLabel("Buscar empresa ou ticker").fill("TIMS3");
       const tim = rowOf("TIMS3");
       await expect(cell(tim, "referencePrice")).toHaveAttribute(
         "data-market-state",
         "loading",
       );
       await expect(cell(tim, "referencePrice").locator(".sr-only")).toHaveText(
-        "Consultando a cotação na brapi.dev.",
+        "Consultando a cotação de mercado.",
       );
       const measure = () =>
         page.evaluate(() => ({
@@ -697,6 +725,8 @@ try {
   await run(
     "Teclado: link abre empresa, foco em h1 e anterior/próxima preservam publicação",
     async () => {
+      // Filtered to TIMS3: the first link is that company.
+      await page.getByLabel("Buscar empresa ou ticker").fill("TIMS3");
       const link = page.locator(".dividend-company-link").first();
       await link.focus();
       await link.press("Enter");
@@ -710,8 +740,13 @@ try {
         .getByRole("link", { name: /Próxima pesquisa/ });
       await next.focus();
       await next.press("Enter");
+      // "Próxima" follows the margin order shown in the ranking, not the rank:
+      // the neighbour of TIMS3 in that order.
+      const order = expectedDisplayOrder();
+      const after =
+        order[order.findIndex((entry) => entry.ticker === entries[0].ticker) + 1];
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-        entries[1].companyName,
+        after.companyName,
       );
       await page.getByRole("link", { name: /Pesquisa anterior/ }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -966,7 +1001,7 @@ try {
       ).toHaveText("R$ 19,62");
       await expect(
         stat("Preço de mercado").locator("[data-summary-sub]"),
-      ).toHaveText("brapi.dev");
+      ).toHaveText("");
       await expect(
         stat("Margem de segurança").locator("[data-summary-value]"),
       ).toHaveText("40,07%");
@@ -1017,9 +1052,7 @@ try {
           ["previousClose", "Fechamento anterior", "R$ 19,80"],
         ],
       );
-      await expect(block.locator("[data-market-source]")).toHaveText(
-        "brapi.dev",
-      );
+      await expect(block.locator("[data-market-source]")).toHaveCount(0);
       await expect(
         block.locator('[data-market-quote-field="ceiling"]'),
       ).toContainText("R$ 32,74");
@@ -1196,10 +1229,14 @@ try {
           name: "Ranking de Ações por empresa",
         });
         await expect(region.locator("tbody tr")).toHaveCount(10);
+        // TIMS3 is below the first 10 rows: find it by the search, then clear it.
+        await page.getByLabel("Buscar empresa ou ticker").fill("TIMS3");
         await expect(cell(rowOf("TIMS3"), "referencePrice")).toHaveAttribute(
           "data-market-state",
           "market",
         );
+        await page.getByLabel("Buscar empresa ou ticker").fill("");
+        await expect(region.locator("tbody tr")).toHaveCount(10);
         await region.focus();
         await page.keyboard.press("ArrowRight");
         await expect
@@ -1243,6 +1280,14 @@ try {
   await run(
     "Destaques /app: preço e margem do mercado, iguais ao ranking",
     async () => {
+      // The leader of the research order gets a low quote, so its margin stays
+      // in the top 3 and its card shows the market price. The others keep the
+      // research label. The quote is put back when the block ends.
+      const leader = expectedDisplayOrder()[0];
+      const previousQuote = market.quotes[leader.ticker];
+      market.quotes[leader.ticker] = summaryQuote(leader.ticker, {
+        price: "0.01000000",
+      });
       await page.setViewportSize({ width: 1366, height: 900 });
       await page.goto(origin + "/app");
       const highlights = page
@@ -1257,18 +1302,38 @@ try {
       await expect(highlights).not.toContainText("Prazo não informado");
       await expect(highlights).toContainText("Pesquisa de dividendos");
       await expect(highlights).not.toContainText("Referência:");
-      const tim = highlights.locator('a[href*="/app/ranking/acao/TIMS3"]');
-      await expect(
-        tim.locator('[data-kpi="Preço de mercado"] dd').first(),
-      ).toHaveText("R$ 19,62");
-      await expect(
-        tim.locator('[data-kpi="Margem de segurança"] dd').first(),
-      ).toHaveText("40,07%");
-      await expect(
-        highlights
-          .locator('a[href*="/app/ranking/acao/ALOS3"]')
-          .locator('[data-kpi="Margem de segurança"]'),
-      ).toContainText("da pesquisa");
+      // The three highlights are the top 3 by the margin on screen, in order
+      // (TIMS3 at 40,07% is not among them: research margins rank above it).
+      const top = expectedDisplayOrder().slice(0, 3);
+      assert.ok(
+        top.some((entry) => entry.ticker === leader.ticker),
+        "O líder com cotação entra no top 3",
+      );
+      const companyLinks = highlights.locator('a[href*="/app/ranking/acao/"]');
+      for (const [index, entry] of top.entries()) {
+        const card = companyLinks.nth(index);
+        await expect(card).toHaveAttribute(
+          "href",
+          new RegExp("/app/ranking/acao/" + entry.ticker + "(\\?|$)"),
+        );
+        await expect(
+          card.locator('[data-kpi="Margem de segurança"] dd').first(),
+        ).toHaveText(shownMargin(entry.ticker));
+        if (entry.ticker === leader.ticker) {
+          await expect(
+            card.locator('[data-kpi="Preço de mercado"] dd').first(),
+          ).toHaveText("R$ 0,01");
+          await expect(
+            card.locator('[data-kpi="Margem de segurança"]'),
+          ).not.toContainText("da pesquisa");
+        } else {
+          await expect(
+            card.locator('[data-kpi="Margem de segurança"]'),
+          ).toContainText("da pesquisa");
+        }
+      }
+      if (previousQuote) market.quotes[leader.ticker] = previousQuote;
+      else delete market.quotes[leader.ticker];
     },
   );
   await run(
@@ -1304,6 +1369,7 @@ try {
     "Cotações: pausa com aba oculta, retoma ao voltar e mantém números defasados na falha",
     async () => {
       await page.goto(origin + "/app/ranking?visual=real");
+      await page.getByLabel("Buscar empresa ou ticker").fill("TIMS3");
       const tim = rowOf("TIMS3");
       await expect(cell(tim, "referencePrice")).toHaveAttribute(
         "data-market-state",
@@ -1334,7 +1400,7 @@ try {
       await expect(value(tim, "safetyMargin")).toHaveText("40,07%");
       await expect(sub(tim, "safetyMargin")).toHaveText("defasada");
       await expect(page.locator(".dividend-table-hint")).toContainText(
-        "última cotação válida da brapi.dev",
+        "última cotação válida; os valores aparecem como defasados",
       );
       market.failRanking = false;
       await page.clock.fastForward("02:10");
@@ -1350,6 +1416,7 @@ try {
     "Teste C: nova cotação muda preço e margem sem recarregar, iguais no ranking e na empresa",
     async () => {
       await page.goto(origin + "/app/ranking?visual=real");
+      await page.getByLabel("Buscar empresa ou ticker").fill("TIMS3");
       const tim = rowOf("TIMS3");
       await expect(value(tim, "referencePrice")).toHaveText("R$ 19,62");
       await expect(value(tim, "safetyMargin")).toHaveText("40,07%");
@@ -1404,7 +1471,7 @@ try {
       ).toHaveText("+1,58%");
       await expect(cell(tim, "referencePrice")).toHaveAttribute(
         "title",
-        /Cotação brapi\.dev/,
+        /Cotação de mercado\./,
       );
       // Client-side navigation: the company page reads the same store.
       await tim.locator(".dividend-company-link").click();

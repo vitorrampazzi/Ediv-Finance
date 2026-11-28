@@ -6,7 +6,7 @@ import {
   FileText,
   ShieldAlert,
 } from "lucide-react";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import {
   Link,
   useLocation,
@@ -23,7 +23,12 @@ import { MobileDisclosure } from "../components/MobileDisclosure";
 import { StockResearchInsight } from "../components/StockResearchInsight";
 import { ResearchSectionNav } from "../components/ResearchSectionNav";
 import { useAuth } from "../context/authContext";
+import { useRankingMarket } from "../hooks/useRankingMarket";
 import { useRankingPublication } from "../hooks/useRankingPublication";
+import {
+  orderByDisplayedMargin,
+  publicationMarket,
+} from "../lib/marketData";
 import { rankingDemoEntries } from "../lib/rankingDemo";
 import { researchDemoStories } from "../lib/researchDemo";
 import type { Entry } from "../lib/ranking";
@@ -91,6 +96,21 @@ function MemberStockResearch() {
     (item) => item.ticker.toUpperCase() === ticker.toUpperCase(),
   );
   const entryTicker = entry?.ticker;
+  // In the dividend ranking the neighbours follow the margin order, the same as
+  // /app/ranking; the old publications keep the research rank.
+  const dividendOrder =
+    !demo && entries.some((item) => item.dividendAnalysis);
+  const market = useRankingMarket(dividendOrder);
+  const marketViews = useMemo(
+    () =>
+      dividendOrder
+        ? publicationMarket(entries, market, {
+            id: ranking.id,
+            publishedAt: ranking.updatedAt,
+          }).views
+        : null,
+    [dividendOrder, entries, market, ranking.id, ranking.updatedAt],
+  );
   useLayoutEffect(() => {
     const anchor = location.hash.slice(1);
     if (
@@ -195,7 +215,9 @@ function MemberStockResearch() {
     );
 
   const story = demo ? researchDemoStories[entry.ticker] : undefined;
-  const orderedEntries = [...entries].sort((a, b) => a.rank - b.rank);
+  const orderedEntries = marketViews
+    ? orderByDisplayedMargin(entries, (ticker) => marketViews.get(ticker))
+    : [...entries].sort((a, b) => a.rank - b.rank);
   const entryIndex = orderedEntries.findIndex(
     (item) => item.ticker === entry.ticker,
   );

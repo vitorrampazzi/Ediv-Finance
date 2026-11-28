@@ -1,6 +1,6 @@
 import type { AnnualHistory, AnnualPoint } from "./ranking";
 
-// AGF snapshot. Its price series mixes bases (docs/MARGEM-E-HISTORICO.md), so
+// Dividend history capture. Its price series mixes bases (docs/MARGEM-E-HISTORICO.md), so
 // only the dividends are drawn; the prices are still validated with the rest.
 export type StockHistory = {
   ticker: string;
@@ -107,7 +107,7 @@ export function groupDividends(
   return [...groups.values()].sort((a, b) => a.period.localeCompare(b.period));
 }
 
-// The AGF types: "Dividendo", "JCP" and the rest (Rendimento, restituição de
+// The dividend types: "Dividendo", "JCP" and the rest (Rendimento, restituição de
 // capital, or no type at all) as "Outros".
 export const dividendKinds = ["dividend", "jcp", "other"] as const;
 export type DividendKind = (typeof dividendKinds)[number];
@@ -134,7 +134,7 @@ export type DividendTypeRow = Record<DividendKind, number> &
 const tidy = (value: number) => Math.round(value * 1e10) / 1e10;
 
 // Per share and per payment date, like groupDividends, split by type. Events
-// after the snapshot date are the scheduled ones.
+// after the capture date are the scheduled ones.
 export function groupDividendsByType(
   history: StockHistory,
   mode: "Anual" | "Mensal",
@@ -250,7 +250,7 @@ const tinyShare = new Intl.NumberFormat("pt-BR", {
   maximumSignificantDigits: 3,
 });
 // R$ per share with 2 to 4 places, as in the contract of the chart. Amounts
-// that 4 places would show as zero (old AGF events of R$ 0,0000075) keep three
+// that 4 places would show as zero (old events of R$ 0,0000075) keep three
 // significant digits instead of reading as nothing paid.
 export const formatDividendPerShare = (value: number) =>
   value !== 0 && Math.abs(value) < 0.00005
@@ -278,10 +278,9 @@ export const formatPayoutPercent = (percent: number) =>
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   }) + "%";
-// "Fonte: AGF, snapshot de 26/10/2026, agrupado por data de pagamento."
-export function dividendSourceNote(history: StockHistory) {
-  const [year, month, day] = history.source.capturedAt.slice(0, 10).split("-");
-  return `Fonte: AGF, snapshot de ${day}/${month}/${year}, agrupado por data de pagamento.`;
+// Legend line of the dividend chart: how the bars are grouped.
+export function dividendSourceNote() {
+  return "Agrupado por data de pagamento.";
 }
 
 // Every informed year as text, for lists: "R$ 2.345.678.900,00" and "45,2%".

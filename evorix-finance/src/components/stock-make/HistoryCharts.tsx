@@ -137,8 +137,8 @@ function DividendTip({
   );
 }
 
-// Dividends paid per share, stacked by AGF type, by payment date. Scheduled
-// events (after the snapshot date) are hatched. The annual payout informed in
+// Dividends paid per share, stacked by type, by payment date. Scheduled
+// events (announced, not paid yet) are hatched. The annual payout informed in
 // the publication, when there is one, is a line on its own axis (%).
 export function HistoricalDividendChart({
   history,
@@ -376,10 +376,10 @@ export function HistoricalDividendChart({
           </p>
         )}
         <div className="mt-3 space-y-1 text-xs leading-5 text-fmk-sub">
-          <p data-dividend-source>{dividendSourceNote(history)}</p>
-          {scheduled && (
-            <p>Hachurado: pagamentos agendados depois da data do snapshot.</p>
-          )}
+          <p data-dividend-source>
+            {dividendSourceNote()}
+            {scheduled && " Hachurado: pagamentos já anunciados e ainda não pagos."}
+          </p>
           {withPayout && (
             <p data-payout-note>
               Payout anual informado pela equipe na publicação, no eixo da

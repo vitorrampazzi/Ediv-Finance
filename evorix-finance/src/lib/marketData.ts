@@ -8,6 +8,7 @@ import {
   researchMarginPercent,
   safetyMarginFormula,
 } from "../../safety-margin.mjs";
+import { orderByMargin } from "../../ranking-order.mjs";
 import {
   decimal,
   isoTime,
@@ -267,7 +268,7 @@ const money = (value: string | null) => {
   return number === null ? "Não informado" : quoteMoney(number);
 };
 const staleNote =
-  " Defasada: a consulta mais recente falhou e esta é a última cotação válida.";
+  " Defasada. Última cotação válida disponível.";
 
 function marginTitle(
   state: MarketCellState,
@@ -280,12 +281,12 @@ function marginTitle(
   if (state === "market" || state === "stale")
     return (
       (context.showCeiling !== false && ceiling
-        ? `Margem de segurança = ${safetyMarginFormula} = (${money(ceiling)} − ${money(price)}) ÷ ${money(ceiling)} = ${text}. Preço-teto da pesquisa; cotação brapi.dev.`
-        : `Margem de segurança = ${safetyMarginFormula}: ${text}, com a cotação brapi.dev de ${money(price)}. O preço-teto está na pesquisa completa.`) +
+        ? `Margem de segurança = ${safetyMarginFormula} = (${money(ceiling)} − ${money(price)}) ÷ ${money(ceiling)} = ${text}. Preço-teto da pesquisa.`
+        : `Margem de segurança = ${safetyMarginFormula}: ${text}, com a cotação de ${money(price)}. O preço-teto está na pesquisa completa.`) +
       (state === "stale" ? staleNote : "")
     );
   if (state === "research")
-    return `Margem de segurança da pesquisa: ${text}${price ? `, com o preço da pesquisa de ${money(price)}` : ""}. Sem cotação válida da brapi.dev, ela não acompanha o mercado agora.`;
+    return `Margem de segurança da pesquisa: ${text}${price ? `, com o preço da pesquisa de ${money(price)}` : ""}. Sem cotação válida, ela não acompanha o mercado agora.`;
   if (state === "loading")
     return "Consultando a cotação para mostrar a margem de segurança.";
   return context.showCeiling !== false && ceiling === null
@@ -320,7 +321,7 @@ export function marketView(
         change: null,
         tone: null,
         qualifier: null,
-        title: "Consultando a cotação na brapi.dev.",
+        title: "Consultando a cotação de mercado.",
       },
       margin: {
         state: "loading",
@@ -416,8 +417,8 @@ export function marketView(
         (priceState === "market" || priceState === "stale") && sourceQuote
           ? quoteSourceText({ ...sourceQuote, stale: priceState === "stale" })
           : priceState === "research"
-            ? `Preço da pesquisa. A cotação da brapi.dev não está disponível agora.`
-            : "Cotação da brapi.dev indisponível no momento.",
+            ? `Preço da pesquisa. A cotação de mercado não está disponível agora.`
+            : "Cotação de mercado indisponível no momento.",
     },
     margin: {
       state: marginState,
@@ -445,15 +446,25 @@ export function marketView(
   };
 }
 
-// The order "maior margem de segurança" uses the margin on screen.
-export const marginSortValue = (view: MarketView | undefined) => {
-  const value = decimal(view?.margin.percent);
-  return value === null ? null : value;
-};
+// Ordem do ranking: a margem exibida, da maior para a menor (ranking-order.mjs).
+// Em carregamento, usa a margem da pesquisa, a mesma que a tela mostra antes da
+// cotação. Só ordena; a conta da margem continua em safety-margin.mjs.
+export function orderByDisplayedMargin<
+  T extends { ticker: string; rank: number; dividendAnalysis?: ResearchEntry["dividendAnalysis"] },
+>(entries: readonly T[], viewFor: (ticker: string) => MarketView | undefined) {
+  return orderByMargin(entries, (entry: T) => {
+    const view = viewFor(entry.ticker);
+    const margin =
+      view && view.margin.state !== "loading"
+        ? view.margin.percent
+        : researchMarginPercent(entry.dividendAnalysis?.safetyMargin);
+    return { margin, rank: entry.rank };
+  }) as T[];
+}
 
-// Short lines under the big figures of the company page.
+// Short lines under the big figures of the company page. Live quote: empty.
 export function priceCaption(view: MarketView) {
-  if (view.price.state === "market") return "brapi.dev";
+  if (view.price.state === "market") return "";
   if (view.price.state === "stale") return "defasada";
   if (view.price.state === "loading") return "consultando a cotação";
   return view.price.qualifier ?? "";
@@ -560,13 +571,13 @@ export function rankingMarketNote(state: RankingNoteState) {
   const formula = `Margem de segurança = ${safetyMarginFormula}, recalculada a cada cotação; fica negativa quando a cotação passa do teto.`;
   const ceiling = `O preço-teto vem da publicação e só muda com uma nova análise.`;
   if (state.loading)
-    return `Preço de mercado: cotação da brapi.dev. ${formula} ${ceiling}`;
+    return `Preço de mercado: cotação da ação na bolsa. ${formula} ${ceiling}`;
   if (state.applies)
     return state.failed
-      ? `Preço de mercado: última cotação válida da brapi.dev; a consulta mais recente falhou, então os valores aparecem como defasados. ${formula} ${ceiling}`
-      : `Preço de mercado: cotação da brapi.dev. ${formula} ${ceiling}`;
+      ? `Preço de mercado: última cotação válida; os valores aparecem como defasados. ${formula} ${ceiling}`
+      : `Preço de mercado: cotação da ação na bolsa. ${formula} ${ceiling}`;
   const research = "os da pesquisa";
   return state.hasData
-    ? `Nesta versão, preço de mercado e margem de segurança são ${research}: a cotação da brapi.dev acompanha só a publicação mais recente.`
-    : `A cotação da brapi.dev não está disponível agora: preço de mercado e margem de segurança aparecem como ${research}.`;
+    ? `Nesta versão, preço de mercado e margem de segurança são ${research}: a cotação de mercado acompanha só a publicação mais recente.`
+    : `A cotação de mercado não está disponível agora: preço de mercado e margem de segurança aparecem como ${research}.`;
 }

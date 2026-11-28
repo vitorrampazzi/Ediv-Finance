@@ -97,15 +97,15 @@ router.get("/public", async (_req, res) => {
   const [rows] = await pool.execute(
     "SELECT id,title,created_at,entries_json FROM ranking_publications ORDER BY id DESC LIMIT 1",
   );
-  // Market price and margin of the three entries come from one general-list
-  // read. If it fails, the margin falls back to the research or unavailable.
+  // Market price and margin of every entry come from one general-list read; the
+  // three largest margins are then chosen. If it fails, the margin falls back to
+  // the research or unavailable, and the order follows the research margin.
   let market = quoteService.market();
   let quotes = new Map();
   try {
-    const tickers = [...readEntries(rows[0]?.entries_json)]
-      .sort((a, b) => a.rank - b.rank)
-      .slice(0, 3)
-      .map((entry) => entry.ticker);
+    const tickers = readEntries(rows[0]?.entries_json).map(
+      (entry) => entry.ticker,
+    );
     ({ quotes, market } = await quoteService.canonicalQuotes(tickers));
   } catch (error) {
     console.warn(

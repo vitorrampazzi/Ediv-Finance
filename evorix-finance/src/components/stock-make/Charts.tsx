@@ -164,7 +164,7 @@ function PublicationChart({
   );
 }
 
-/* Dividend bars by type from the approved AGF endpoint; the payout line is
+/* Dividend bars by type from the approved dividend history; the payout line is
    the one the team informs in the publication, when there is one. */
 export function DividendChart() {
   const history = useHistory();
@@ -820,11 +820,19 @@ function NetIncomeHistory() {
 
 export function ResultsCharts() {
   return (
-    <div className="grid gap-x-14 gap-y-12 lg:grid-cols-2">
-      <NetIncomeHistory />
-      <EarningsToDividend />
-      <EarningsGrowth />
-      <Leverage />
+    <div className="lg:columns-2 lg:gap-x-14">
+      <div className="mb-12 break-inside-avoid last:mb-0">
+        <NetIncomeHistory />
+      </div>
+      <div className="mb-12 break-inside-avoid last:mb-0">
+        <EarningsToDividend />
+      </div>
+      <div className="mb-12 break-inside-avoid last:mb-0">
+        <EarningsGrowth />
+      </div>
+      <div className="mb-12 break-inside-avoid last:mb-0">
+        <Leverage />
+      </div>
     </div>
   );
 }

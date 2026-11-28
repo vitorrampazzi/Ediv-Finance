@@ -6,6 +6,7 @@ import {
   researchMarginPercent,
   safetyMarginPercent,
 } from "../safety-margin.mjs";
+import { orderByMargin } from "../ranking-order.mjs";
 
 const tickerPattern = /^[A-Z][A-Z0-9]{3}[0-9]{1,2}F?$/;
 // 10:48 in São Paulo: the time every quote of the fixture was read.
@@ -159,32 +160,45 @@ export function rankingMarket(publication, quotes = {}, checkedAt) {
   };
 }
 
-// GET /api/rankings/public: each entry gets { quote, safetyMargin }; the
-// ceiling and the research price feed the margin and are never sent.
+// GET /api/rankings/public: the three largest margins shown, ranks 1 to 3 in
+// that order; each entry gets { quote, safetyMargin }. The ceiling and the
+// research price feed the margin and are never sent.
 export function publicWithMarket(body, fullEntries, quotes = {}) {
-  const research = new Map(fullEntries.map((entry) => [entry.ticker, entry]));
+  const candidates = fullEntries.map((full) => {
+    const quote = quotes[full.ticker] ?? unavailableQuote(full.ticker);
+    return {
+      full,
+      market: {
+        quote,
+        safetyMargin: safetyMarginOf({
+          ceilingPrice: full.dividendAnalysis?.ceilingPrice ?? null,
+          quote,
+          researchPrice: null,
+          researchSafetyMargin: researchMarginPercent(
+            full.dividendAnalysis?.safetyMargin ?? null,
+          ),
+          researchCheckedAt: body.updatedAt ?? null,
+        }),
+      },
+    };
+  });
+  const shaped = new Map(body.entries.map((entry) => [entry.ticker, entry]));
+  const top = orderByMargin(candidates, ({ full, market }) => ({
+    margin: market.safetyMargin.percent,
+    rank: full.rank,
+  })).slice(0, 3);
   return {
     ...body,
     market: marketState,
-    entries: body.entries.map((entry) => {
-      const full = research.get(entry.ticker) ?? entry;
-      const quote = quotes[entry.ticker] ?? unavailableQuote(entry.ticker);
-      return {
-        ...entry,
-        market: {
-          quote,
-          safetyMargin: safetyMarginOf({
-            ceilingPrice: full.dividendAnalysis?.ceilingPrice ?? null,
-            quote,
-            researchPrice: null,
-            researchSafetyMargin: researchMarginPercent(
-              full.dividendAnalysis?.safetyMargin ?? null,
-            ),
-            researchCheckedAt: body.updatedAt ?? null,
-          }),
-        },
-      };
-    }),
+    entries: top.map(({ full, market }, index) => ({
+      ...(shaped.get(full.ticker) ?? {
+        ticker: full.ticker,
+        companyName: full.companyName,
+        dividendAnalysis: {},
+      }),
+      rank: index + 1,
+      market,
+    })),
   };
 }
 

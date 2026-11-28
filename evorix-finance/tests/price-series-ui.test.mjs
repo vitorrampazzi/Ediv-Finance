@@ -111,7 +111,7 @@ test("the series is read strictly: order, repeats, invalid closes and notes", ()
   ]);
   assert.equal(
     coverageText(series.coverage),
-    "Fontes: AGF, no trecho com o preço negociado; fechamentos consolidados pela Escola do Dividendo; brapi.dev.",
+    "Fontes: histórico de preço negociado; fechamentos consolidados pela Escola do Dividendo; cotações de mercado.",
   );
   assert.throws(() =>
     parsePriceSeries({ ...daily, ticker: "WIZC3" }, expected),
@@ -220,7 +220,7 @@ test("tooltips: São Paulo date, value, basis, status and source", () => {
         ["Fechamento", "R$ 19,40"],
         ["Base", "sem ajuste"],
         ["Status", "consolidado"],
-        ["Fonte", "brapi.dev"],
+        ["Fonte", "cotações de mercado"],
         ["Preço-teto", "R$ 32,74"],
       ],
     },
@@ -241,7 +241,6 @@ test("tooltips: São Paulo date, value, basis, status and source", () => {
     ["Cotação", "R$ 19,62"],
     ["Base", "nominal, sem ajuste"],
     ["Status", "mais recente"],
-    ["Fonte", "brapi.dev"],
   ]);
   assert.equal(
     markerTitle({ checkedAt: "2026-11-04T20:55:00Z", stale: true }, now),
@@ -283,7 +282,7 @@ test("tooltips: São Paulo date, value, basis, status and source", () => {
         ["Fechamento", "R$ 18,50"],
         ["Base", "ajustado por proventos"],
         ["Status", "mês incompleto, dados até 24/09"],
-        ["Fonte", "brapi.dev"],
+        ["Fonte", "cotações de mercado"],
       ],
     },
   );

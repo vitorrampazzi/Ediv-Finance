@@ -26,7 +26,10 @@ import { PublicationReview } from "../components/PublicationReview";
 import { ResearchRankingTable } from "../components/ResearchRankingTable";
 import { DividendRankingTable } from "../components/DividendRankingTable";
 import { userCan } from "../lib/permissions";
-import { marginSortValue, publicationMarket } from "../lib/marketData";
+import {
+  orderByDisplayedMargin,
+  publicationMarket,
+} from "../lib/marketData";
 import { CompanyComparison, ToolSummary } from "../components/ResearchTools";
 import "./income-ranking.css";
 
@@ -75,7 +78,7 @@ function MemberIncomeRanking() {
   const search = (searchParams.get("busca") || "").slice(0, 80);
   const requestedSector = (searchParams.get("setor") || "").slice(0, 120);
   const requestedHorizon = searchParams.get("prazo") || "";
-  const requestedSort = searchParams.get("ordem") || "rank";
+  const requestedSort = searchParams.get("ordem") || "";
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Entry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -128,12 +131,15 @@ function MemberIncomeRanking() {
     !dividendMode && ["6", "12", "24"].includes(requestedHorizon)
       ? requestedHorizon
       : "";
+  // The default order: by margin in the dividend ranking, by publication rank
+  // in the old and demo modes. An unknown or old "?ordem=rank" opens on it.
+  const defaultSort = dividendMode ? "safety" : "rank";
   const sort = (dividendMode
-    ? ["rank", "safety", "name"]
+    ? ["safety", "name"]
     : ["rank", "potential", "name"]
   ).includes(requestedSort)
     ? requestedSort
-    : "rank";
+    : defaultSort;
   const totalEntries = showingDemo
     ? rankingDemoEntries.length
     : current
@@ -160,7 +166,7 @@ function MemberIncomeRanking() {
     if (search.trim()) params.set("busca", search.trim());
     if (sector) params.set("setor", sector);
     if (horizon) params.set("prazo", horizon);
-    if (sort !== "rank") params.set("ordem", sort);
+    if (sort !== defaultSort) params.set("ordem", sort);
     params.set("visual", showingDemo ? "demo" : "real");
     if (showingDemo) params.delete("publication");
     else if (ranking.id || publication)
@@ -174,7 +180,8 @@ function MemberIncomeRanking() {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
-        if (!value || (key === "ordem" && value === "rank")) next.delete(key);
+        if (!value || (key === "ordem" && value === defaultSort))
+          next.delete(key);
         else next.set(key, value);
         return next;
       },
@@ -200,7 +207,7 @@ function MemberIncomeRanking() {
     ...(horizon
       ? [{ key: "prazo" as const, label: `Até ${horizon} meses` }]
       : []),
-    ...(sort !== "rank"
+    ...(sort !== defaultSort
       ? [
           {
             key: "ordem" as const,
@@ -219,8 +226,7 @@ function MemberIncomeRanking() {
   const learningPath = location.pathname.startsWith("/app/")
     ? "/app/aprender"
     : "/aprender";
-  const entries = sourceEntries
-    .filter(
+  const filtered = sourceEntries.filter(
       (e) =>
         (!search.trim() ||
           (e.ticker + " " + e.companyName)
@@ -229,21 +235,36 @@ function MemberIncomeRanking() {
         (!sector || e.sector === sector) &&
         (!horizon ||
           (e.horizonMonths !== null && e.horizonMonths <= Number(horizon))),
-    )
-    .sort((a, b) =>
-      sort === "safety"
-        ? // The margin on screen: dynamic, stale or from the research.
-          (marginSortValue(marketCells?.views.get(b.ticker)) ?? -Infinity) -
-            (marginSortValue(marketCells?.views.get(a.ticker)) ?? -Infinity) ||
-          a.rank - b.rank
-        : sort === "potential"
-          ? Number(b.expectedReturnPercent ?? -Infinity) -
-              Number(a.expectedReturnPercent ?? -Infinity) || a.rank - b.rank
-          : sort === "name"
-            ? a.companyName.localeCompare(b.companyName, "pt-BR") ||
-              a.rank - b.rank
-            : a.rank - b.rank,
     );
+  // Sorting after the filters keeps the publication's relative order.
+  const entries =
+    sort === "safety"
+      ? // The margin on screen: dynamic, stale or from the research.
+        orderByDisplayedMargin(filtered, (ticker) =>
+          marketCells?.views.get(ticker),
+        )
+      : filtered.sort((a, b) =>
+          sort === "potential"
+            ? Number(b.expectedReturnPercent ?? -Infinity) -
+                Number(a.expectedReturnPercent ?? -Infinity) || a.rank - b.rank
+            : sort === "name"
+              ? a.companyName.localeCompare(b.companyName, "pt-BR") ||
+                a.rank - b.rank
+              : a.rank - b.rank,
+        );
+  // "Posição": the place in the margin order of the whole publication, so
+  // search, sector and name order never renumber it.
+  const marginPositions = useMemo(
+    () =>
+      dividendMode
+        ? new Map(
+            orderByDisplayedMargin(sourceEntries, (ticker) =>
+              marketCells?.views.get(ticker),
+            ).map((entry, index) => [entry.ticker, index + 1]),
+          )
+        : null,
+    [dividendMode, sourceEntries, marketCells],
+  );
   const retryPublication = async () => {
     setLoading(true);
     setError("");
@@ -424,7 +445,7 @@ function MemberIncomeRanking() {
           ? [
               [
                 "Compare com o mercado",
-                "O preço de mercado é a cotação da brapi.dev. A margem de segurança acompanha a cotação; o preço-teto só muda com uma nova análise.",
+                "O preço de mercado é a cotação da ação na bolsa. A margem de segurança acompanha a cotação; o preço-teto só muda com uma nova análise.",
               ],
               [
                 "Entenda o preço teto",
@@ -763,8 +784,12 @@ function MemberIncomeRanking() {
             />
           </label>
           <MobileDisclosure
-            title={`Filtros e ordenação${sector || horizon || sort !== "rank" ? " · ativos" : ""}`}
-            contentClassName="grid min-w-0 gap-3 sm:grid-cols-3"
+            title={`Filtros e ordenação${sector || horizon || sort !== defaultSort ? " · ativos" : ""}`}
+            contentClassName={`grid min-w-0 gap-3 ${
+              dividendMode
+                ? "sm:grid-cols-[minmax(0,1fr)_minmax(max-content,1.4fr)]"
+                : "sm:grid-cols-3"
+            }`}
           >
             <select
               aria-label="Filtrar setor"
@@ -796,13 +821,11 @@ function MemberIncomeRanking() {
               value={sort}
               onChange={(e) => changeFilter("ordem", e.target.value)}
             >
-              <option value="rank">
-                {showingDemo
-                  ? "Ordem da demonstração"
-                  : dividendMode
-                    ? "Ordem da planilha"
-                    : "Ordem da publicação"}
-              </option>
+              {!dividendMode && (
+                <option value="rank">
+                  {showingDemo ? "Ordem da demonstração" : "Ordem da publicação"}
+                </option>
+              )}
               {dividendMode ? (
                 <option value="safety">Maior margem de segurança</option>
               ) : (
@@ -847,7 +870,7 @@ function MemberIncomeRanking() {
           <p role="status" className="sr-only">
             {announcedCount}
           </p>
-          {(hasFilters || sort !== "rank") && (
+          {(hasFilters || sort !== defaultSort) && (
             <button
               type="button"
               onClick={clearFilters}
@@ -927,6 +950,8 @@ function MemberIncomeRanking() {
               entries={visibleEntries}
               researchLink={researchLink}
               market={marketCells?.cells}
+              showRank
+              positions={marginPositions}
             />
           </div>
         ) : (

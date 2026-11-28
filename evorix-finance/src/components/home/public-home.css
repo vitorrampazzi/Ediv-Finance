@@ -113,15 +113,10 @@
   overflow: hidden;
   border: 1px solid var(--ediv-border);
   border-radius: 18px;
-  /* Light theme: an opaque surface of its own. It used to be the dark forest
-     photograph under a translucent layer, so the reading surface depended on
-     that layer being painted over a dark image. */
-  background: linear-gradient(
-    135deg,
-    var(--ediv-surface) 0%,
-    var(--ediv-inset) 58%,
-    var(--ediv-graphic-surface) 100%
-  );
+  /* Light theme: a solid white card (surface), with the same border and radius.
+     It used to be a surface/inset/graphic gradient. The dark theme sets its own
+     background below. */
+  background: var(--ediv-surface);
 }
 /* The forest photograph belongs to the dark theme only; the light theme never
    requests it. */
@@ -213,7 +208,7 @@
   justify-self: center;
 }
 .ph-final {
-  background: var(--ediv-inset);
+  background: var(--ediv-canvas);
 }
 .ph-final-layout {
   display: grid;

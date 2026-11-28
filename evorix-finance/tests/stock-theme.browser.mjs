@@ -260,7 +260,10 @@ try {
         await expect(
           page.locator('[data-annual-chart="net-income"]'),
         ).toHaveAttribute("data-annual-state", "ready");
-        // Light theme: light-green surfaces; only the logo tile is white.
+        // Light theme (owner request, 28/11): the page and the stock sheet are
+        // white. Cards are told apart by a visible border, not by a tinted fill.
+        // The dark theme keeps its own surface, so there the sheet only has to
+        // stay non-white.
         const backgrounds = await page.evaluate(() =>
           [".figma-stock", ".figma-stock .company-logo"].map(
             (selector) =>
@@ -268,23 +271,69 @@ try {
                 .backgroundColor,
           ),
         );
-        assert.notEqual(backgrounds[0], "rgb(255, 255, 255)");
+        if (theme === "light")
+          assert.equal(backgrounds[0], "rgb(255, 255, 255)");
+        else assert.notEqual(backgrounds[0], "rgb(255, 255, 255)");
         assert.equal(backgrounds[1], "rgb(255, 255, 255)");
-        const whites = await page
+        const surfaces = await page
           .locator(".figma-stock *")
-          .evaluateAll((nodes) =>
-            nodes
+          .evaluateAll((nodes) => {
+            const white = "rgb(255, 255, 255)";
+            const sides = ["Top", "Right", "Bottom", "Left"];
+            const surfaceOf = (node) => {
+              for (let el = node.parentElement; el; el = el.parentElement) {
+                const bg = getComputedStyle(el).backgroundColor;
+                if (bg !== "rgba(0, 0, 0, 0)") return bg;
+              }
+              return "rgba(0, 0, 0, 0)";
+            };
+            return nodes
               .filter(
                 (node) =>
-                  getComputedStyle(node).backgroundColor ===
-                    "rgb(255, 255, 255)" &&
+                  getComputedStyle(node).backgroundColor === white &&
                   !node.closest(".company-logo") &&
                   node.getBoundingClientRect().width > 0,
               )
-              .map((node) => node.tagName + "." + node.className),
+              .map((node) => {
+                const style = getComputedStyle(node);
+                const widths = sides.map((side) =>
+                  parseFloat(style["border" + side + "Width"]),
+                );
+                const borderStyles = sides.map(
+                  (side) => style["border" + side + "Style"],
+                );
+                return {
+                  name: node.tagName + "." + node.className,
+                  bordered: widths.some(
+                    (width, i) => width > 0 && borderStyles[i] !== "none",
+                  ),
+                  borderWidth: Math.max(...widths),
+                  borderColor: style.borderTopColor,
+                  parentSurface: surfaceOf(node),
+                };
+              });
+          });
+        if (theme === "light") {
+          // A white box with no border on a white surface would vanish.
+          const vanishing = surfaces
+            .filter(
+              (s) =>
+                !s.bordered && s.parentSurface === "rgb(255, 255, 255)",
+            )
+            .map((s) => s.name);
+          assert.deepEqual(
+            vanishing,
+            [],
+            "Nenhum bloco branco sem borda pode sumir sobre o branco",
           );
-        if (theme === "light")
-          assert.deepEqual(whites, [], "Só o logo fica branco no tema claro");
+          // Cards on the white surface show a real border, not white.
+          for (const card of surfaces.filter(
+            (s) => s.bordered && s.parentSurface === "rgb(255, 255, 255)",
+          )) {
+            assert.ok(card.borderWidth >= 1, card.name);
+            assert.notEqual(card.borderColor, "rgb(255, 255, 255)", card.name);
+          }
+        }
         const growth = page
           .locator(".fmk-overview-row")
           .filter({ hasText: "CAGR de lucros" });

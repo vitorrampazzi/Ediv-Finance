@@ -9,7 +9,7 @@
 /* Light is the base theme: it applies before any script runs and whenever no
    saved choice exists. Dark is opt-in through data-theme="dark". */
 :root {
-  --ediv-canvas: #f7f8f6;
+  --ediv-canvas: #ffffff;
   --ediv-surface: #ffffff;
   --ediv-inset: #edf1ee;
   --ediv-deep: #e5ebe7;
@@ -29,7 +29,7 @@
   --ediv-subtle: rgb(24 70 56 / 3%);
   --ediv-selection: rgb(34 103 92 / 10%);
   --ediv-raised: #e2eae5;
-  --ediv-chrome: rgb(247 248 246 / 97%);
+  --ediv-chrome: rgb(255 255 255 / 97%);
   --ediv-graphic-surface: #e2eee8;
   color-scheme: light;
   /* "only" stops browsers from auto-darkening the light theme (Android

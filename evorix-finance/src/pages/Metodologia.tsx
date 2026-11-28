@@ -140,8 +140,8 @@ export function Metodologia() {
           Critérios, autoria e fontes
         </h2>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-evo-textSec">
-          O ranking exibe os cenários e a ordem informados pelo responsável pela
-          publicação. Consulte os métodos de cálculo, as premissas e as fontes
+          O ranking ordena as empresas da publicação pela margem de segurança e
+          exibe os cenários informados pelo responsável pela publicação. Consulte os métodos de cálculo, as premissas e as fontes
           na pesquisa correspondente. Confira a data de referência de cada
           informação antes de comparar os cenários.
         </p>

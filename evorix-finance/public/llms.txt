@@ -10,15 +10,15 @@ lucro, não a oscilação diária da cotação; dividendos não são garantidos 
 análise considera os riscos e o preço pago.
 
 O conteúdo público apresenta a escola, seus materiais educativos e o ranking real
-da última publicação da equipe, preservando a ordem e os indicadores da fonte. As pesquisas
+da última publicação da equipe, ordenado pela margem de segurança e com os indicadores da pesquisa publicada. As pesquisas
 completas e as ferramentas da conta exigem autenticação. Exemplos identificados
 como demonstração usam dados fictícios; não são pesquisas publicadas do analista.
 
 ## Conheça a escola
 
-- [Início](https://escoladodividendo.com.br/): apresentação da Escola do Dividendo e as três primeiras empresas do ranking publicado. O preço de mercado é a cotação da brapi.dev, e a margem de segurança acompanha essa cotação; preço-teto, DY e P/L são os da pesquisa publicada.
+- [Início](https://escoladodividendo.com.br/): apresentação da Escola do Dividendo e as três empresas de maior margem de segurança do ranking publicado. O preço de mercado é a cotação da ação na bolsa, e a margem de segurança acompanha essa cotação; preço-teto, DY e P/L são os da pesquisa publicada.
 - [Pesquisa e metodologia](https://escoladodividendo.com.br/metodologia): organização das pesquisas, fontes e cenários.
-- [Ranking de ações](https://escoladodividendo.com.br/ranking): as três primeiras empresas da publicação mais recente e acesso à pesquisa completa mediante cadastro gratuito.
+- [Ranking de ações](https://escoladodividendo.com.br/ranking): as três empresas de maior margem de segurança da publicação mais recente e acesso à pesquisa completa mediante cadastro gratuito.
 
 ## Aprendizado
 

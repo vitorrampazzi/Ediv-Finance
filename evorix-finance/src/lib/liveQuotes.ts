@@ -1,4 +1,4 @@
-// brapi.dev quotes served by the API (contracts in docs/COTACOES.md and
+// Market quotes served by the API (contracts in docs/COTACOES.md and
 // docs/MARGEM-E-HISTORICO.md). Pure helpers only: the unit tests import this
 // file directly in Node.
 
@@ -227,7 +227,7 @@ export function quoteTone(quote: LiveQuote | null) {
         : "flat";
 }
 
-// The source line never claims live data: it names the source and the time.
+// The source line never claims live data: it says only that it is a market quote.
 export function quoteSourceText(
   quote: Pick<
     LiveQuote,
@@ -235,10 +235,8 @@ export function quoteSourceText(
   >,
   ) {
   return (
-    `Cotação ${quote.source}` +
-    (quote.stale
-      ? ". Defasada: a consulta mais recente falhou e esta é a última cotação válida."
-      : ".")
+    "Cotação de mercado." +
+    (quote.stale ? " Defasada. Última cotação válida disponível." : "")
   );
 }
 

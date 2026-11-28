@@ -28,7 +28,7 @@
     document.documentElement.dataset.theme = theme;
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-      meta.setAttribute("content", theme === "dark" ? "#1c2025" : "#f7f8f6");
+      meta.setAttribute("content", theme === "dark" ? "#1c2025" : "#ffffff");
     listeners.forEach(function (listener) {
       listener();
     });
