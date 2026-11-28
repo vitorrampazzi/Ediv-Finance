@@ -25,6 +25,7 @@ import {
 } from "../dividend-insights.mjs";
 import {
   formatSafetyMarginPercent,
+  researchMarginPercent,
   safetyMarginPercent,
 } from "../safety-margin.mjs";
 import {
@@ -37,6 +38,11 @@ import {
   unavailableQuote,
 } from "./market-fixture.mjs";
 
+// Synthetic research margins (fraction in dividendAnalysis.safetyMargin). Shown
+// margin by hand: 0 = 20,00% (quote 0,80), 1 = 15,00% (no quote), 2 = 10,00%
+// (stale quote 0,90), 89 = 7,00%, 3..88 = 5,00%. Top 3: 0, 1, 2.
+const syntheticResearchMargin = (index) =>
+  ({ 0: "0.20", 1: "0.15", 2: "0.10", 89: "0.07" })[index] ?? "0.05";
 // Local UI contract fixture; the full workbook is never imported into client code.
 const audit = process.env.EDIV_WORKBOOK_AUDIT
   ? JSON.parse(await readFile(process.env.EDIV_WORKBOOK_AUDIT, "utf8"))
@@ -79,6 +85,8 @@ const entries = process.env.EDIV_RANKING_ENTRIES
                 ? "2026-10-20"
                 : column.key === "announcementMonths"
                   ? "mar abr jun set dez"
+                  : column.key === "safetyMargin"
+                    ? syntheticResearchMargin(index)
                   : column.format === "text"
                     ? "5x por ano"
                     : "1",
@@ -153,9 +161,14 @@ let browser,
 // Expected dynamic margins, cross-checked with the shared module.
 const margins = {
   first: formatSafetyMarginPercent(safetyMarginPercent("1", "0.80")),
+  research: formatSafetyMarginPercent(researchMarginPercent("0.15")),
   stale: formatSafetyMarginPercent(safetyMarginPercent("1", "0.90")),
 };
-assert.deepEqual(margins, { first: "20,00%", stale: "10,00%" });
+assert.deepEqual(margins, {
+  first: "20,00%",
+  research: "15,00%",
+  stale: "10,00%",
+});
 async function assertPublicationCharts(page, entry) {
   // Charts drawn from the publication fields alone.
   const groups = {
@@ -377,14 +390,17 @@ try {
       await expect(section).not.toContainText("22/10/2026");
       await expectInstrumentSans(section.locator("h2"));
       await expect(cards).toHaveCount(3);
+      // Public top 3 by the margin shown: entries[0] (market, 20,00%),
+      // entries[1] (research, 15,00%) and entries[2] (stale, 10,00%).
+      const shown = [entries[0], entries[1], entries[2]];
       const margin = [
         [margins.first, "market"],
-        ["100,00%da pesquisa", "research"],
+        [margins.research + "da pesquisa", "research"],
         [margins.stale + "defasada", "stale"],
       ];
       for (let i = 0; i < 3; i++) {
         await expect(cards.nth(i).getByRole("heading")).toContainText(
-          entries[i].companyName,
+          shown[i].companyName,
         );
         await expectInstrumentSans(cards.nth(i).getByRole("heading"));
         await expect(cards.nth(i).locator(".company-logo")).toHaveCount(1);
@@ -402,7 +418,7 @@ try {
             cards.nth(i).locator(`[data-field="${key}"] dd`),
           ).toHaveText(
             formatDividendValue(
-              entries[i].dividendAnalysis[key],
+              shown[i].dividendAnalysis[key],
               dividendColumns.find((c) => c.key === key).format,
             ),
           );
@@ -418,7 +434,8 @@ try {
       await expect(
         section.getByRole("button", { name: "Ver mais ações", exact: true }),
       ).toHaveCount(0);
-      await expect(section).not.toContainText(entries[3].companyName);
+      // Fourth place (entries[89]) and below are not on the public page.
+      await expect(section).not.toContainText(entries[89].companyName);
       const cta = section.getByRole("link", {
         name: "Criar conta gratuita",
         exact: true,
@@ -437,6 +454,7 @@ try {
   await run(
     "Página pública das três primeiras: cotação e margem da mesma resposta, sem teto",
     async () => {
+      // First place: the market case (entries[0], 20,00%, quote 0,80).
       const ticker = entries[0].ticker;
       const link = page
         .locator("#public-ranking-results .ph-ranking-company-link")
@@ -474,6 +492,9 @@ try {
         await expect(
           page.locator(`[data-indicator="${key}"] [data-indicator-sub]`),
         ).toHaveText("na data da pesquisa");
+      await expect(
+        page.locator(".section-masthead .edition-label"),
+      ).toContainText("1º lugar na publicação mais recente");
       const indicator = page.locator('[data-indicator="safetyMargin"]');
       await expect(indicator).toHaveAttribute("data-market-state", "market");
       await expect(indicator.locator("[data-indicator-value]")).toHaveText(
@@ -489,7 +510,7 @@ try {
       await expect(page.locator("article")).toContainText(
         "DY e P/L são estimativas da pesquisa e não mudam com a cotação. A margem de segurança acompanha a cotação de mercado.",
       );
-      // Quote of the same public answer: summary, so no session or R$ change.
+      // Quote of the same public answer: summary, no session or R$ change.
       const block = page.locator("[data-market-quote]");
       await expect(block).toHaveAttribute("data-market-quote", "market");
       await expect(
@@ -514,18 +535,25 @@ try {
         await page.locator("body").innerText(),
         /tempo real/i,
       );
-      // No valid quote: research margin dated by the publication, no price.
+      // Second place: no valid quote, so the margin is the research one.
       await page.goto(origin + "/ranking/acao/" + entries[1].ticker);
-      await expect(block).toHaveAttribute("data-market-quote", "unavailable");
-      await expect(block).toContainText("Cotação atual indisponível");
+      await expect(
+        page.locator(".section-masthead .edition-label"),
+      ).toContainText("2º lugar na publicação mais recente");
+      await expect(indicator).toHaveAttribute("data-market-state", "research");
       await expect(indicator.locator("[data-indicator-value]")).toHaveText(
-        "100,00%",
+        margins.research,
       );
       await expect(indicator.locator("[data-indicator-sub]")).toHaveText(
         "da pesquisa",
       );
-      // The last valid quote: marked as stale, margin with it.
+      await expect(block).toHaveAttribute("data-market-quote", "unavailable");
+      await expect(block).toContainText("Cotação atual indisponível");
+      // Third place: the last valid quote, marked as stale.
       await page.goto(origin + "/ranking/acao/" + entries[2].ticker);
+      await expect(
+        page.locator(".section-masthead .edition-label"),
+      ).toContainText("3º lugar na publicação mais recente");
       await expect(block).toHaveAttribute("data-market-quote", "stale");
       await expect(block.locator("[data-market-quote-stale]")).toBeVisible();
       await expect(block.locator("[data-market-source]")).toHaveText(
@@ -537,6 +565,14 @@ try {
       await expect(indicator.locator("[data-indicator-sub]")).toHaveText(
         "defasada",
       );
+      // Fourth place (entries[89], 7,00%): closed page, landing with noindex,
+      // no canonical.
+      await page.goto(origin + "/ranking/acao/" + entries[89].ticker);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+        "content",
+        "noindex, nofollow",
+      );
+      await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
       // Public pages read only the public answer.
       assert.ok(
         market.calls.every(
@@ -713,7 +749,16 @@ try {
       await page.goto(origin + "/app/ranking");
       const table = page.locator(".dividend-table tbody tr");
       await expect(table).toHaveCount(10);
-      // The ranking shows the same dynamic margin as the public answer.
+      // Margin on screen, larger first, ties by rank: 20,00% (entries[0]),
+      // 15,00% (entries[1]), 10,00% (entries[2]), 7,00% (entries[89]), then
+      // 5,00% for entries[3..88] in rank order.
+      const expectedOrder = [
+        entries[0],
+        entries[1],
+        entries[2],
+        entries[89],
+        ...entries.slice(3, 89),
+      ];
       await expect(
         table
           .first()
@@ -739,8 +784,8 @@ try {
               link.querySelector("small")?.textContent.trim(),
             ),
           ),
-        entries.map((entry) => entry.ticker),
-        "Os 90 tickers e sua ordem devem corresponder ao mesmo payload público",
+        expectedOrder.map((entry) => entry.ticker),
+        "Os 90 tickers na ordem da margem exibida",
       );
       await expect(more).toHaveCount(0);
     },
@@ -750,7 +795,7 @@ try {
     async () => {
       const expectedMarket = [
         ["R$ 0,80", margins.first, "market"],
-        ["R$ 1,00", "100,00%", "research"],
+        ["R$ 1,00", margins.research, "research"],
         ["R$ 0,90", margins.stale, "stale"],
       ];
       for (const [index, entry] of entries.slice(0, 3).entries()) {
@@ -921,13 +966,17 @@ try {
         await page.screenshot({
           path: output + "/home-viewport-320-" + theme + ".png",
         });
+        // First public card: the market case, so the quote block shows the price.
         await page.goto(origin + "/ranking/acao/" + entries[0].ticker);
         await page.evaluate(
           (theme) => (document.documentElement.dataset.theme = theme),
           theme,
         );
         const quoteBlock = page.locator("[data-market-quote]");
-        await expect(quoteBlock).toHaveAttribute("data-market-quote", "market");
+        await expect(quoteBlock).toHaveAttribute(
+          "data-market-quote",
+          "market",
+        );
         assert.ok(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -1212,9 +1261,10 @@ try {
             null,
             "Gráficos 320px sem overflow em " + theme + ": " + overflow,
           );
-          // Only the logo tile is white in the light theme.
+          // The light theme sheet is white (owner request, 28/11). Cards are
+          // told apart by their border; see stock-theme.browser.mjs.
           if (theme === "light")
-            assert.notEqual(
+            assert.equal(
               await page
                 .locator(".figma-stock")
                 .evaluate((node) => getComputedStyle(node).backgroundColor),

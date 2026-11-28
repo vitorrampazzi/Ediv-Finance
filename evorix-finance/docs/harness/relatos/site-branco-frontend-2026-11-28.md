@@ -248,6 +248,87 @@ Motivo: no modo demonstração, "Todos os setores" e "Todos os prazos" passaram 
 
 **Não medido:** o corte do modo demonstração em 640 e 1024 px não foi medido de novo nesta rodada. A reversão é a classe original, então o comportamento deve voltar ao de 7f8b6a0. Pede medida do Vigia nessas larguras.
 
-## 11. Próximo passo
+## 11. Testes da CI
+
+Contexto: o check `quality`, passo `test:browser`, da PR #63 falhou no commit bdaa0ef. Só os testes mudaram; nenhum arquivo de produto. Sem commit. Os testes rodaram aqui com o mesmo código da CI, sem banco.
+
+### Arquivos alterados
+
+- `tests/stock-theme.browser.mjs` (linhas 264 a 333): no tema claro, `.figma-stock` é `rgb(255, 255, 255)`. O filtro de brancos foi reescrito: um bloco branco sem borda sobre um pai branco é a falha que faria algo sumir (lista `vanishing` vazia); cada bloco branco com borda precisa de `border-width` >= 1 px e cor diferente do branco. O tema escuro continua exigindo que a folha não seja branca.
+- `tests/public-rankings.browser.mjs` (dados do teste, sem mexer em produto nem em fixture compartilhada):
+  - Dados sintéticos (linhas 44 e 88): a margem de pesquisa de cada empresa vem de `syntheticResearchMargin`. `entries[3..88]` (87 empresas sem cotação) têm 5,00%; `entries[1]` tem 15,00%; `entries[89]` tem 7,00%; `entries[0]` (cotação 0,80) e `entries[2]` (cotação defasada 0,90) continuam com cotação.
+  - Conta à mão, da maior margem para a menor: 20,00% (`entries[0]`, mercado), 15,00% (`entries[1]`, pesquisa), 10,00% (`entries[2]`, defasada), 7,00% (`entries[89]`), 5,00% (`entries[3..88]`, por rank). Top 3: 0, 1 e 2, com um cartão de cada estado.
+  - Cartões da home (linhas 393 a 400): `shown = [entries[0], entries[1], entries[2]]`, com `margins.first` (mercado), `margins.research` + "da pesquisa" e `margins.stale` + "defasada".
+  - Páginas abertas (linhas 457 a 568): 1º lugar, `entries[0]`, mercado, cotação R$ 0,80; 2º lugar, `entries[1]`, pesquisa, cotação indisponível; 3º lugar, `entries[2]`, defasada; 4º lugar, `entries[89]` (7,00%), fechada (`noindex, nofollow`, sem canonical). Cada página confere o texto "Xº lugar na publicação mais recente" do `entry.rank` (`src/pages/PublicStock.tsx`, linha 207).
+  - Lista logada (linhas 754 a 765): primeiro `entries[0]` com 20,00%; a ordem completa é `[0, 1, 2, 89, 3..88]`, conferida contra a ordem por margem.
+  - Cálculo de `margins` (linhas 162 a 170): `research` vem de `researchMarginPercent("0.15")` e confere com "15,00%"; a asserção de `margins` falha se a conta mudar.
+  - Lista logada da empresa (linha 797): a linha de `entries[1]` mostra `margins.research` (15,00%).
+  - 320 px (linha 968 em diante): a página pública testada é `entries[0]` no estado de mercado (quote `market`), então os prints `public-quote-320` e `public-indicators-320` mostram o mercado.
+  - 320 px claro (linha 1265): a folha é branca, não mais diferente de branco.
+- `tests/dividend.browser.mjs`:
+  - Helper `expectedDisplayOrder()` (linha 195), escrito no próprio teste: maior margem exibida primeiro, margem ausente no fim, empate pelo rank da pesquisa. Não importa `ranking-order.mjs`. Usado nos blocos de ordem, de filtros e de "Próxima".
+  - Tabela (linhas 422 a 446): a Posição (célula 0) vale 1 a N; as células de dados passam a ser lidas com `position + 1`.
+  - Filtros (linhas 623 a 632): ao escolher "safety" de novo, a lista continua com 20 linhas, e a comparação usa `slice(0, 20)`.
+  - Publicação anterior (linha 661): a primeira linha é 89,00% (margem = índice/100 nessa versão), não 0,00%.
+  - Histórico com busca (linhas 673 a 680, 686 a 690, 1233, 1348, 1394): a TIMS3 fica abaixo das 10 primeiras linhas, então é achada pela busca.
+  - "Próxima pesquisa" (linhas 745 a 752): segue a ordem por margem, então o vizinho de TIMS3 é `expectedDisplayOrder()` na posição seguinte.
+  - Destaques da home (linhas 1280 a 1335): os três destaques são o top 3 por margem exibida, nessa ordem; a asserção sobre TIMS3 e ALOS3 saiu. O líder da ordem de pesquisa recebe cotação de mercado de R$ 0,01 só nesse bloco (margem ainda no top 3); o card mostra "Preço de mercado" R$ 0,01 e a margem sem "da pesquisa", e os outros dois mostram "da pesquisa". A cotação anterior é devolvida ao fim do bloco.
+  - Filtro "safety" (linha 639 em diante): depois de escolher a ordem, a tabela tem 10 linhas (`toHaveCount(10)`), antes do "Ver mais".
+  - Texto do título da margem (linha 479): "Preço-teto da pesquisa." (sem "cotação brapi.dev"). Tooltip do preço (linha 1449): `/Cotação de mercado\./`.
+- `tests/qa-margem.browser.mjs` (linha 238): busca por PETR4 antes da primeira asserção, porque a tabela ordena por margem.
+
+### Varredura das suposições (todos os `tests/*browser*.mjs`)
+
+| Suposição antiga | Onde (arquivo:linha) | O que foi feito |
+|---|---|---|
+| Fundo da folha não branco | `stock-theme.browser.mjs:267` a `:287` | reescrito (branco no claro) |
+| Fundo da folha não branco | `public-rankings.browser.mjs:1205` | igualdade com branco no claro |
+| Top 3 = `entries[0..2]` (expectativa do brief) | `public-rankings.browser.mjs`, dados sintéticos (linhas 44 e 88) | o fixture ganhou margens de pesquisa: top 3 = `entries[0..2]` (mercado, pesquisa, defasada) |
+| Página pública de `entries[0]` com cotação de mercado | `public-rankings.browser.mjs:457` a `:568` | mantida: mercado, pesquisa, defasada e fechada (`entries[89]`) |
+| Lista logada na ordem de `entries` | `public-rankings.browser.mjs:754` a `:765` | ordem por margem (`expectedOrder`) |
+| Primeira linha = `entries[0]` / TIMS3 | `dividend.browser.mjs:673`, `:686`, `:1233`, `:1348`, `:1394`; `qa-margem.browser.mjs:238` | busca pelo ticker |
+| Coluna Posição ausente, células em índice 0..6 | `dividend.browser.mjs:422` a `:446` | Posição 1..N; células com `position + 1` |
+| Seletor "Ordem da planilha" | `dividend.browser.mjs:633` (comentário) e `:634` a `:636` (asserção das duas opções) | sem troca; o comentário diz que a opção saiu |
+| Ordem de "Próxima pesquisa" = `entries[1]` | `dividend.browser.mjs:745` a `:752` | vizinho pela ordem de margem |
+| Três destaques = TIMS3 e ALOS3 | `dividend.browser.mjs:1296` a `:1310` | top 3 por margem exibida |
+| Texto "Cotação brapi.dev" no título e no tooltip | `dividend.browser.mjs:479`, `:1449` | textos novos |
+| Cotação 89% vs 0% (versão anterior) | `dividend.browser.mjs:661` | 89,00% |
+| `slice(0, 10)` com 20 linhas visíveis | `dividend.browser.mjs:632` | `slice(0, 20)` |
+| Cards públicos com fundo não branco | `public-home.browser.mjs:417` | sem mudança: passa no `test:public-home` (cards mantêm superfície) |
+| `brapi.dev` e `AGF` | `qa-margem.browser.mjs:115`; `stock-theme.browser.mjs:129`, `:137`; comentários em `browser.mjs:59`, `browser-experience.mjs:47`, `dividend.browser.mjs` e `public-rankings.browser.mjs:145` | são dados do mock (`source`, nome do evento) e comentários; nenhuma asserção de texto visível |
+| "não respondeu" | `browser.mjs:970` | texto do assistente (`EdivAssistant.tsx`), existe no produto; não é desta missão |
+| Ordem da tabela ou posição | `browser.mjs`, `browser-experience.mjs`, `notifications.browser.mjs` | sem asserção de ordem do ranking; a tabela "Ativos a publicar" (`browser-experience.mjs:740`) é da equipe e não muda |
+| Legenda dos proventos, `priceCaption`, "três primeiras" | nenhum arquivo de navegador | sem ocorrência |
+
+### Resultados (executados aqui)
+
+| Comando | Resultado |
+|---|---|
+| `node --check` em `stock-theme`, `public-rankings`, `dividend`, `qa-margem` e `figma-stock` | saída 0 |
+| `node tests/stock-theme.browser.mjs` | saída 0, 6 PASS (claro e escuro) |
+| `node tests/public-rankings.browser.mjs` | saída 0, 10 PASS |
+| `node tests/dividend.browser.mjs` | saída 0, 15 PASS |
+| `node tests/qa-margem.browser.mjs` | saída 0, 1 PASS |
+| `npm run lint` | saída 0 |
+| `npx tsc -b --noEmit` | saída 0 |
+| `npm test` | 333 de 333 passam |
+| `npm run build` | saída 0 |
+| `npm run test:public-home` | saída 0, 10 PASS |
+
+**Rodada final (revisão da Lupa, seção 12):** `node --check` em `dividend` e `public-rankings` saída 0; `public-rankings` saída 0, 10 PASS; `dividend` saída 0, 15 PASS; `stock-theme` saída 0, 6 PASS; `qa-margem` saída 0, 1 PASS; `npm test` 333 de 333; `npm run lint`, `npx tsc -b --noEmit` e `npm run build` saída 0.
+
+### Não executados
+
+- `figma-stock.browser.mjs`: `node --check` saída 0. Rodei com Vite em `127.0.0.1:4332` (autorizado pelo Orquestrador) e o teste falhou em `figma-stock.browser.mjs:77`: a tabela do ranking veio com 0 linhas (esperado 10). Causa verificada: o Vite encaminha `/api` para `127.0.0.1:3001`, que está fora (a 4332 responde 502 em `/api/rankings`), e o MySQL está desligado. Não é suposição desta missão, então não alterei o teste. Para rodar aqui, falta a API com banco; a CI tem o banco. Servidor parado depois do teste.
+- `browser.mjs`, `browser-experience.mjs` e `notifications.browser.mjs`: precisam de API e MySQL reais. Não executados aqui; a varredura acima foi por leitura e busca de padrões.
+
+### Limites e pontos para decisão
+
+1. **Cobertura pública (resolvida nesta rodada):** os três estados voltam ao top 3 pelos dados do próprio teste. Mercado (`entries[0]`, 20,00%), pesquisa (`entries[1]`, 15,00%) e defasada (`entries[2]`, 10,00%). A fixture compartilhada não mudou; só o `syntheticResearchMargin` do `public-rankings.browser.mjs`.
+2. **Limite que sobra:** a lista logada completa passa a ter ordem quase igual à de rank (só `entries[89]` sai do lugar). Ela ainda testa a ordem por margem, mas distingue menos do que a versão anterior.
+3. **Dado do teste, não do produto:** as margens de pesquisa do fixture são sintéticas (5,00% a 20,00%). Os números de tela foram conferidos à mão, mas não há comparação com uma publicação real.
+4. **Rolagem da CI:** a CI para na primeira asserção falha de cada teste. Por isso rodei os testes localmente até o fim, e a varredura cobre os blocos seguintes.
+
+## 12. Próximo passo
 
 Revisão pelo Lupa do diff completo, depois o Vigia mede a lista da seção 7 (antes e depois). As dúvidas 1 a 6 aguardam decisão do Orquestrador. Sem commit até a revisão.
