@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import express from "express";
 import {
@@ -98,6 +99,24 @@ test("snapshot não é alterado pelas buscas", () => {
   assert.equal(rows.map((row) => row.asset.symbol).join("|"), before);
 });
 
+// A signed-in account for the per-ticker routes. The session read is answered
+// by the stub; the expiry is far ahead, so no renewal UPDATE is needed.
+const SESSION_COOKIE = "evorix_session=" + "c".repeat(43);
+// Well-formed cookie with no session row in the stub: the account is not found.
+const INVALID_COOKIE = "evorix_session=" + "d".repeat(43);
+const SESSION_DIGEST = createHash("sha256").update("c".repeat(43)).digest("hex");
+const SESSION_ROW = {
+  id: 1,
+  name: "Conta de teste",
+  email: "conta@example.test",
+  email_verified_at: "2026-01-01 00:00:00.000",
+  created_at: "2026-01-01 00:00:00.000",
+  role: "USER",
+  session_id: 1,
+  session_created_at: "2026-11-30 00:00:00.000",
+  session_expires_at: "2099-01-01 00:00:00.000",
+};
+
 // The rate limiter stores its counters in MySQL. This stub keeps them in
 // memory, with the same column names the limit store reads and writes.
 async function startMarketApi() {
@@ -127,7 +146,11 @@ async function startMarketApi() {
     delete process.env[name];
   const { pool } = await import("../server/database.js");
   const counters = new Map();
+  const queries = [];
   pool.execute = async (sql, params = []) => {
+    queries.push(sql.slice(0, 40));
+    if (sql.startsWith("SELECT u.id, u.name, u.email"))
+      return [params[0] === SESSION_DIGEST ? [SESSION_ROW] : []];
     if (sql.startsWith("DELETE FROM request_limits")) return [{}];
     if (sql.startsWith("INSERT INTO request_limits")) {
       const bucket = params[0];
@@ -152,9 +175,65 @@ async function startMarketApi() {
   const base = "http://127.0.0.1:" + server.address().port;
   return {
     base,
+    counters,
+    queries,
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }
+
+test("cotação e histórico por ação exigem conta: visitante recebe 401 sem gravar limite", async () => {
+  const api = await startMarketApi();
+  try {
+    for (const path of [
+      "/api/market/quote/PETR4",
+      "/api/market/history/ABCD3?range=1mo",
+    ]) {
+      const response = await fetch(api.base + path);
+      assert.equal(response.status, 401, path);
+      assert.equal(response.headers.get("cache-control"), "no-store", path);
+      assert.deepEqual(await response.json(), {
+        error: "Entre na sua conta para continuar.",
+      });
+    }
+    for (let i = 0; i < 20; i++)
+      await fetch(api.base + "/api/market/quote/PETR4");
+    assert.deepEqual(api.queries, [], "visitor requests do not touch MySQL");
+    assert.equal(api.counters.size, 0, "visitor requests do not count");
+  } finally {
+    await api.close();
+  }
+});
+
+test("cookie bem formado sem sessão no banco: 401 nas rotas por ação, sem gravar limite", async () => {
+  const api = await startMarketApi();
+  try {
+    for (const path of [
+      "/api/market/quote/PETR4",
+      "/api/market/history/ABCD3?range=1mo",
+    ]) {
+      const response = await fetch(api.base + path, {
+        headers: { Cookie: INVALID_COOKIE },
+      });
+      assert.equal(response.status, 401, path);
+      assert.equal(response.headers.get("cache-control"), "no-store", path);
+      assert.deepEqual(await response.json(), {
+        error: "Entre na sua conta para continuar.",
+      });
+    }
+    for (let i = 0; i < 20; i++)
+      await fetch(api.base + "/api/market/quote/PETR4", {
+        headers: { Cookie: INVALID_COOKIE },
+      });
+    assert.equal(
+      api.queries.some((query) => query.startsWith("INSERT INTO request_limits")),
+      false,
+      "an invalid session does not write a request limit",
+    );
+    assert.equal(api.counters.size, 0, "an invalid session does not count");
+  } finally {
+    await api.close();
+  }
+});
 
 test("rotas que podem chamar o provedor têm limite próprio de 12 por minuto", async () => {
   const api = await startMarketApi();
@@ -163,7 +242,9 @@ test("rotas que podem chamar o provedor têm limite próprio de 12 por minuto", 
     const path = "/api/market/history/ABCD3?range=1mo";
     const statuses = [];
     for (let i = 0; i < 13; i++) {
-      const response = await fetch(api.base + path);
+      const response = await fetch(api.base + path, {
+        headers: { Cookie: SESSION_COOKIE },
+      });
       statuses.push(response.status);
     }
     assert.equal(

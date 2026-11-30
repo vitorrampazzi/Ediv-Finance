@@ -4,6 +4,7 @@ import { z } from "zod";
 import { MysqlLimitStore } from "./limit-store.js";
 import { quoteService } from "./market-service.js";
 import { unavailableQuote } from "./market/quote-service.js";
+import { requireAuthenticatedUser } from "./auth.js";
 import {
   filterRows,
   isEquityAsset,
@@ -38,6 +39,8 @@ const quoteLimiter = rateLimit({
 // daily budget (420 by default, shared by every visitor). Routes that can
 // trigger it get a tighter ceiling, so one client cannot drain the budget for
 // the others. Company pages refresh a quote every 15 minutes by default.
+// Per-ticker routes need a signed-in account: a visitor gets 401 before any
+// limiter counts the request or the provider is called.
 const providerLimiter = rateLimit({
   windowMs: 60_000,
   limit: 12,
@@ -138,6 +141,7 @@ router.get("/quotes", quoteLimiter, async (req, res) => {
 
 router.get(
   "/quote/:ticker",
+  requireAuthenticatedUser,
   quoteLimiter,
   providerLimiter,
   async (req, res) => {
@@ -150,6 +154,7 @@ router.get(
 
 router.get(
   "/history/:ticker",
+  requireAuthenticatedUser,
   quoteLimiter,
   providerLimiter,
   async (req, res) => {

@@ -160,7 +160,7 @@ try {
         assert.equal(market.status, 200);
         assert.equal(market.body.entries[0].ceilingPrice, "60.00");
         assert.equal(market.body.entries[0].safetyMargin.percent, "83.33");
-        const quote = await get(null, "/api/market/quote/PETR4");
+        const quote = await get(a, "/api/market/quote/PETR4");
         assert.equal(quote.status, 200);
         assert.equal(quote.body.quote.price, "10.00000000");
 
