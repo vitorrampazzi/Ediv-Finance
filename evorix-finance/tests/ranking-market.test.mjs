@@ -897,7 +897,7 @@ test("/api/rankings/market: autenticação, sem cache e os 5 exemplos do correto
 test("cotação canônica pela rota /api/market/quote e lista sem mudança", async () => {
   advance(2 * 60_000);
   brapi.list = [catalogStock("PETR4", 5), catalogStock("VALE3", 8)];
-  const detailed = await call("/api/market/quote/PETR4");
+  const detailed = await call("/api/market/quote/PETR4", { auth: true });
   assert.equal(detailed.status, 200);
   assert.equal(detailed.headers.get("cache-control"), "no-store");
   assert.equal(detailed.body.quote.price, "5.00000000");
@@ -920,6 +920,22 @@ test("cotação canônica pela rota /api/market/quote e lista sem mudança", asy
       ["VALE3", "summary", false],
     ],
   );
+});
+
+test("visitante não chama cotação nem histórico por ação; a lista segue pública", async () => {
+  advance(2 * 60_000);
+  brapi.list = [catalogStock("PETR4", 5)];
+  const before = brapi.calls.length;
+  const quote = await call("/api/market/quote/PETR4");
+  const history = await call("/api/market/history/PETR4?range=1mo");
+  assert.equal(quote.status, 401);
+  assert.equal(history.status, 401);
+  assert.equal(quote.headers.get("cache-control"), "no-store");
+  assert.equal(quote.body.error, "Entre na sua conta para continuar.");
+  assert.equal(brapi.calls.length, before, "no provider call for visitors");
+  assert.equal((await call("/api/market/quotes?symbols=PETR4")).status, 200);
+  const signed = await call("/api/market/quote/PETR4", { auth: true });
+  assert.equal(signed.status, 200);
 });
 
 test("série de preços: autenticação, validação, tickers permitidos e formato", async () => {

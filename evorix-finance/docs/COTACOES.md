@@ -118,12 +118,12 @@ aberto e 1.800 com ele fechado.
 - `GET /api/market/quotes?symbols=A,B,…` (1 a 100): devolve
   `{ quotes: quote[], market }`. Sempre usa a lista geral: uma chamada à brapi
   atende todas as ações e todos os visitantes durante o TTL.
-- `GET /api/market/quote/:ticker`: devolve `{ quote, market }`.
+- `GET /api/market/quote/:ticker`: devolve `{ quote, market }`. Exige conta (sessão válida); visitante recebe 401.
   - O preço vem da lista geral.
   - A v2 preenche `session` se houver token ou se o ticker for de
     demonstração.
   - Sem token, ou com o orçamento diário esgotado, `session` fica `null`.
-- `GET /api/market/history/:ticker?range=1mo|3mo|1y`: devolve
+- `GET /api/market/history/:ticker?range=1mo|3mo|1y`: exige conta (sessão válida); visitante recebe 401. Devolve
   `{ symbol, available, reason, interval: "1d", range, points, checkedAt, source }`.
   - Só atende tickers do histórico empacotado ou de demonstração.
   - Os pontos têm o formato `{ date: "AAAA-MM-DD", close, adjustedClose, volume }`,
@@ -131,6 +131,7 @@ aberto e 1.800 com ele fechado.
   - `reason` vale `no_token`, `not_covered`, `budget`, `provider_error` ou
     `range_not_in_plan`.
 - `GET /api/market/assets`: sem mudança.
+- As rotas de cotação por ação passam a exigir conta, para proteger o limite diário de consultas. `/quotes` e `/assets` seguem públicas porque só leem a lista geral.
 
 ## Interface
 

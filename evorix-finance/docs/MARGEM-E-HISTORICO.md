@@ -178,7 +178,7 @@ Rotas:
   - o teto não é exposto;
   - `dividendAnalysis` continua igual;
   - cache `s-maxage=60`.
-- `GET /api/market/quote/:ticker`: preço canônico e `session`.
+- `GET /api/market/quote/:ticker`: preço canônico e `session` (exige conta; visitante recebe 401).
 - `GET /api/rankings/price-series/:ticker?basis=adjusted|nominal&granularity=daily|monthly`:
   - mesma autenticação de `/api/rankings/history`. Devolve:
     ```
