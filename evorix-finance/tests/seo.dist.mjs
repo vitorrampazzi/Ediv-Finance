@@ -1,7 +1,7 @@
 // Checks the built site the way a crawler receives it. Run after `npm run build`.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {
   accountPaths,
   crawlableApi,
@@ -9,6 +9,7 @@ import {
   retiredPages,
   siteOrigin,
 } from "../site-pages.mjs";
+import { lessons } from "../server/learning-content.js";
 
 const dist = new URL("../dist/", import.meta.url);
 const read = (file) => readFileSync(new URL(file, dist), "utf8");
@@ -193,4 +194,24 @@ test("glossário pré-renderizado embute a lista fora do #root, com o mesmo núm
     );
   const rendered = insideRoot.match(/<dt[\s>]/g)?.length ?? 0;
   assert.equal(terms.length, rendered, "termos do JSON diferem do HTML visível");
+});
+
+// The video ids come from the server's lesson content, so this test never
+// writes them: none may reach the built HTML, JavaScript or data files.
+test("o site publicado não carrega nenhum id de vídeo das aulas", () => {
+  const ids = lessons.flatMap((lesson) =>
+    lesson.videoEmbedUrl
+      ? [new URL(lesson.videoEmbedUrl).pathname.split("/").pop()]
+      : [],
+  );
+  assert.ok(ids.length > 0, "as aulas devem trazer o vídeo no servidor");
+  const files = readdirSync(dist, { recursive: true }).filter((file) =>
+    /\.(html|js|json|txt|xml)$/.test(file),
+  );
+  assert.ok(files.length > 0, "dist/ sem arquivos de texto");
+  for (const file of files) {
+    const text = read(file);
+    for (const id of ids)
+      assert.ok(!text.includes(id), `${file} traz o id de um vídeo`);
+  }
 });

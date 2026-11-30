@@ -6,6 +6,8 @@ import {
   BookOpen,
   FileSpreadsheet,
   FileUp,
+  LayoutGrid,
+  Rows3,
   Search,
   Upload,
   RotateCcw,
@@ -25,6 +27,7 @@ import { ResearchEditor } from "../components/ResearchEditor";
 import { PublicationReview } from "../components/PublicationReview";
 import { ResearchRankingTable } from "../components/ResearchRankingTable";
 import { DividendRankingTable } from "../components/DividendRankingTable";
+import { DividendRankingCards } from "../components/DividendRankingCards";
 import { userCan } from "../lib/permissions";
 import {
   orderByDisplayedMargin,
@@ -105,6 +108,21 @@ function MemberIncomeRanking() {
       : noEntries;
   const dividendMode =
     !showingDemo && sourceEntries.some((entry) => entry.dividendAnalysis);
+  // "visao=cartoes" shows the companies as cards. Any other value, or none, is
+  // the table. Only the dividend ranking has the cards; it is not a filter.
+  const cardsView =
+    dividendMode && searchParams.get("visao") === "cartoes";
+  const changeRankingView = (cards: boolean) => {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (cards) next.set("visao", "cartoes");
+        else next.delete("visao");
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  };
   // One shared copy of the market data for the whole publication, so search,
   // filters and "ver mais" never ask again. It starts with the publication's
   // request; demo companies are fictitious and get no quote.
@@ -113,7 +131,7 @@ function MemberIncomeRanking() {
   );
   const marketCells = useMemo(() => {
     if (!dividendMode) return null;
-    const { views, note, noteSizer } = publicationMarket(
+    const { views, note } = publicationMarket(
       sourceEntries,
       market,
       { id: ranking.id, publishedAt: ranking.updatedAt },
@@ -123,7 +141,6 @@ function MemberIncomeRanking() {
       cells: {
         viewFor: (ticker: string) => views.get(ticker),
         note,
-        noteSizer,
       },
     };
   }, [dividendMode, sourceEntries, market, ranking.id, ranking.updatedAt]);
@@ -301,11 +318,18 @@ function MemberIncomeRanking() {
       ? "Carregando pesquisas…"
       : `${visibleEntries.length} exibidas de ${entries.length} filtradas · ${totalEntries} ${showingDemo ? "empresas de exemplo no total" : "ações no total"}`;
   // Announce the result count once typing or filtering settles, not per key.
+  // In the dividend ranking the status also names the view after "Expandir" or
+  // "Resumir", so a screen reader hears the change.
+  const announcement =
+    countText +
+    (dividendMode
+      ? ". " + (cardsView ? "Ranking em cartões" : "Ranking em linhas")
+      : "");
   const [announcedCount, setAnnouncedCount] = useState("");
   useEffect(() => {
-    const timer = window.setTimeout(() => setAnnouncedCount(countText), 800);
+    const timer = window.setTimeout(() => setAnnouncedCount(announcement), 800);
     return () => window.clearTimeout(timer);
-  }, [countText]);
+  }, [announcement]);
   const showMore = () => {
     setPagination({ key: paginationKey, limit: visibleLimit + 10 });
     requestAnimationFrame(() => {
@@ -437,48 +461,6 @@ function MemberIncomeRanking() {
           </div>
         </div>
       </section>
-      <MobileDisclosure
-        title="Como ler o ranking"
-        contentClassName="sm:grid sm:grid-cols-3 sm:gap-4"
-      >
-        {(dividendMode
-          ? [
-              [
-                "Compare com o mercado",
-                "O preço de mercado é a cotação da ação na bolsa. A margem de segurança acompanha a cotação; o preço-teto só muda com uma nova análise.",
-              ],
-              [
-                "Entenda o preço teto",
-                "O teto usa yield de 6,81%, taxa do Tesouro IPCA+ 2037 com juros semestrais indicada na planilha.",
-              ],
-              [
-                "Abra a empresa",
-                "Consulte os 20 campos das informações completas, incluindo payout e dividendos projetados.",
-              ],
-            ]
-          : [
-              [
-                "Entenda a tese",
-                "Abra a empresa para conhecer as premissas que sustentam o cenário.",
-              ],
-              [
-                "Leia os riscos",
-                "Confira o que pode contrariar a previsão antes de comparar percentuais.",
-              ],
-              [
-                "Confira a versão",
-                "Use o prazo, a data e as fontes da publicação para dar contexto aos números.",
-              ],
-            ]
-        ).map(([title, text]) => (
-          <div key={title} className="mb-3 sm:mb-0">
-            <div>
-              <h2 className="text-sm font-semibold">{title}</h2>
-              <p className="mt-1 text-xs leading-5 text-evo-textSec">{text}</p>
-            </div>
-          </div>
-        ))}
-      </MobileDisclosure>
       {error && (
         <div className="notice-error">
           <p role="alert">{error}</p>
@@ -863,22 +845,42 @@ function MemberIncomeRanking() {
             ))}
           </ul>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
           <p id="ranking-count" className="text-xs text-evo-textSec">
             {countText}
           </p>
           <p role="status" className="sr-only">
             {announcedCount}
           </p>
-          {(hasFilters || sort !== defaultSort) && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-evo-accent hover:underline"
-            >
-              <RotateCcw size={14} aria-hidden="true" /> Limpar filtros
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {(hasFilters || sort !== defaultSort) && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-evo-accent hover:underline"
+              >
+                <RotateCcw size={14} aria-hidden="true" /> Limpar filtros
+              </button>
+            )}
+            {dividendMode && !loading && !error && entries.length > 0 && (
+              <button
+                type="button"
+                aria-controls="ranking-results"
+                onClick={() => changeRankingView(!cardsView)}
+                className="action-secondary"
+              >
+                {cardsView ? (
+                  <>
+                    <Rows3 size={15} aria-hidden="true" /> Resumir
+                  </>
+                ) : (
+                  <>
+                    <LayoutGrid size={15} aria-hidden="true" /> Expandir
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
         {loading && !showingDemo ? (
           <Card>
@@ -946,13 +948,22 @@ function MemberIncomeRanking() {
           </Card>
         ) : dividendMode ? (
           <div ref={resultsRef} id="ranking-results">
-            <DividendRankingTable
-              entries={visibleEntries}
-              researchLink={researchLink}
-              market={marketCells?.cells}
-              showRank
-              positions={marginPositions}
-            />
+            {cardsView ? (
+              <DividendRankingCards
+                entries={visibleEntries}
+                researchLink={researchLink}
+                market={marketCells?.cells}
+                positions={marginPositions}
+              />
+            ) : (
+              <DividendRankingTable
+                entries={visibleEntries}
+                researchLink={researchLink}
+                market={marketCells?.cells}
+                showRank
+                positions={marginPositions}
+              />
+            )}
           </div>
         ) : (
           <div ref={resultsRef} id="ranking-results">

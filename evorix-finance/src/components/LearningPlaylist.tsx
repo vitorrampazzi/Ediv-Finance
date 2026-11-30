@@ -17,6 +17,8 @@ export type LearningPlaylistItem = {
   courseTitle: string;
   readingMinutes: number;
   videoAvailable: boolean;
+  // Visitor on the open lesson: the lesson has a video, for members only.
+  videoNeedsAccount: boolean;
   locked: boolean;
   completed: boolean;
 };
@@ -239,7 +241,13 @@ export function LearningPlaylist({
                       <Clock3 size={12} aria-hidden="true" />
                       Leitura estimada · {item.readingMinutes} min
                     </span>
-                    {!item.locked && (
+                    {!item.locked && item.videoNeedsAccount && (
+                      <span className="inline-flex items-center gap-1">
+                        <LockKeyhole size={12} aria-hidden="true" />
+                        Vídeo com conta gratuita
+                      </span>
+                    )}
+                    {!item.locked && !item.videoNeedsAccount && (
                       <span>
                         {item.videoAvailable
                           ? "Vídeo disponível"

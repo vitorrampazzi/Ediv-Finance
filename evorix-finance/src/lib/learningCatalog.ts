@@ -11,55 +11,54 @@ export type LearningChapter = {
   id: LessonId;
   subtitle: string;
   readingMinutes: number;
-  videoEmbedUrl: string | null;
+  hasVideo: boolean;
 };
 
 // Keep the existing lesson IDs so saved quiz progress remains compatible.
-// Publish an authorized YouTube privacy-enhanced or Vimeo embed URL here.
-// Course videos will be supplied by the analyst and mapped to these chapters.
-// Keep URLs null until the selected videos are ready for publication.
+// The video URLs live only in server/learning-content.js and reach the browser
+// only for signed-in members (GET /api/learning). Nothing here holds a URL.
 export const learningChapters: LearningChapter[] = [
   {
     id: "corretora",
     subtitle: "A porta de entrada para a bolsa",
     readingMinutes: 2,
-    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/I3ns4SmiCHg",
+    hasVideo: true,
   },
   {
     id: "acoes",
     subtitle: "O que você ganha e o que pode perder ao virar sócio",
     readingMinutes: 3,
-    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/opr1WI9KnX8",
+    hasVideo: true,
   },
   {
     id: "comprar-acoes",
     subtitle: "Ticker, lote padrão e o que muda na sua posição",
     readingMinutes: 3,
-    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/iyGSotDRekU",
+    hasVideo: true,
   },
   {
     id: "inflacao",
     subtitle: "Preços, poder de compra e o papel do Banco Central",
     readingMinutes: 3,
-    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/lgTWQVok9lg",
+    hasVideo: true,
   },
   {
     id: "ciclos",
     subtitle: "Por que o preço muda mesmo quando o negócio não muda",
     readingMinutes: 2,
-    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/DfFnkAXHd6o",
+    hasVideo: true,
   },
   {
     id: "fundamentalista",
     subtitle: "Top-down, bottom-up e os setores perenes",
     readingMinutes: 3,
-    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/mLL51LnRMw8",
+    hasVideo: true,
   },
   {
     id: "preco-teto",
     subtitle: "Até quanto pagar por uma ação pagadora de dividendos",
     readingMinutes: 3,
-    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/o7UuO2uPP1I",
+    hasVideo: true,
   },
 ];
 

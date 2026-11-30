@@ -43,6 +43,8 @@ type Lesson = {
   sections?: { title: string; text: string }[];
   takeaways?: string[];
   sources?: { title: string; url: string }[];
+  // Only sent to signed-in members (GET /api/learning).
+  videoEmbedUrl?: string;
 };
 export type LearningData = {
   lessons: Lesson[];
@@ -368,7 +370,9 @@ function LearningSession({
         courseTitle: selectedCourse.title,
         readingMinutes: chapter.readingMinutes,
         videoAvailable:
-          !lesson.locked && Boolean(approvedVideoEmbed(chapter.videoEmbedUrl)),
+          !lesson.locked &&
+          Boolean(approvedVideoEmbed(lesson.videoEmbedUrl ?? null)),
+        videoNeedsAccount: !user && chapter.hasVideo && !lesson.locked,
         locked: Boolean(lesson.locked),
         completed: completed.includes(id),
       },
@@ -602,11 +606,22 @@ function LearningSession({
                         selectedLesson.id
                       }
                     />
+                  ) : !user ? (
+                    <AccountGate
+                      title="Crie sua conta para assistir à aula"
+                      description="Os vídeos são para quem tem conta gratuita. A parte escrita desta aula continua aberta mais abaixo nesta página."
+                      next={
+                        location.pathname +
+                        location.search +
+                        "#" +
+                        selectedLesson.id
+                      }
+                    />
                   ) : (
                     <LearningVideo
                       key={selectedLesson.id}
                       title={selectedLesson.title}
-                      embedUrl={selectedChapter.videoEmbedUrl}
+                      embedUrl={selectedLesson.videoEmbedUrl ?? null}
                       readingTarget={"#leitura-" + selectedLesson.id}
                       onPlay={() =>
                         trackEvent("play_lesson_video", {

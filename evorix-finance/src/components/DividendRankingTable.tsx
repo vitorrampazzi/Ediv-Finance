@@ -11,6 +11,7 @@ import {
 import type { Entry } from "../lib/ranking";
 import type { DividendColumnKey } from "../../dividend-analysis.mjs";
 import type { MarketView } from "../lib/marketData";
+import { columnHelp, tableLabels } from "../lib/dividendColumnHelp";
 import { CompanyLogo } from "./CompanyLogo";
 import { MarketMarginCell, MarketPriceCell } from "./LiveQuote";
 import { Tooltip } from "./Tooltip";
@@ -24,34 +25,10 @@ export type DividendTableEntry = Pick<
 // Market price and dynamic margin of each row, from the shared market data.
 export type RankingMarketCells = {
   viewFor: (ticker: string) => MarketView | undefined;
+  // Empty when the quote is valid or loading: then no paragraph is shown.
   note: string;
-  // The note as it reads with a fresh quote: it holds the note's height.
-  noteSizer: string;
 };
 
-const tableLabels: Record<DividendColumnKey, string> = {
-  companyName: "Empresa",
-  ticker: "Código",
-  sector: "Setor",
-  totalShares: "Total de ações",
-  marketValue: "Valor de mercado",
-  estimatedNetIncome: "Lucro estimado",
-  projectedPE: "P/L projetado",
-  averagePE10Years: "P/L médio (10 anos)",
-  peDeviation: "Desvio do P/L",
-  earningsCagr5Years: "CAGR lucros (5 anos)",
-  netDebtToEbitda: "Dívida líq./EBITDA",
-  estimatedEps: "LPA estimado",
-  expectedPayout: "Payout esperado",
-  projectedGrossDividendPerShare: "Dividendo projetado",
-  estimatedGrossDividendYield: "DY bruto estimado",
-  referencePrice: "Preço de mercado",
-  ceilingPrice: "Preço teto",
-  safetyMargin: "Margem de segurança",
-  announcementFrequency: "Frequência",
-  announcementMonths: "Meses de anúncios",
-  updatedOn: "Atualização",
-};
 // Ranking columns stay narrow enough for the seven to fit beside the menu.
 const columnWidths: Partial<Record<DividendColumnKey, number>> = {
   companyName: 224,
@@ -93,29 +70,21 @@ export function DividendRankingTable({
     (width, column) => width + (columnWidths[column.key] ?? 176),
     showRank ? 72 : 0,
   );
+  // Only the preview (complete) keeps its spreadsheet text; the ranking shows
+  // just the note of a degraded quote.
+  const hint = complete
+    ? "Informações completas da planilha. Preço de mercado de referência da planilha. Role a tabela na horizontal para consultar todas as colunas."
+    : (market?.note ?? "");
   return (
     <div
       className="dividend-table"
       style={{ "--dividend-table-width": tableWidth + "px" } as CSSProperties}
     >
-      <div className="dividend-table-hint-frame">
+      {hint && (
         <p id={id} className="dividend-table-hint">
-          {complete
-            ? "Informações completas da planilha."
-            : "Resumo do ranking. Abra uma empresa para consultar as informações completas."}{" "}
-          {market
-            ? market.note
-            : "Preço de mercado de referência da planilha."}
-          {complete &&
-            " Role a tabela na horizontal para consultar todas as colunas."}
+          {hint}
         </p>
-        {market && (
-          <p aria-hidden="true" className="dividend-table-hint-sizer">
-            Resumo do ranking. Abra uma empresa para consultar as informações
-            completas. {market.noteSizer}
-          </p>
-        )}
-      </div>
+      )}
       <div
         role="region"
         aria-label={
@@ -123,7 +92,7 @@ export function DividendRankingTable({
             ? "Prévia completa de dividendos"
             : "Ranking de Ações por empresa"
         }
-        aria-describedby={id}
+        aria-describedby={hint ? id : undefined}
         tabIndex={0}
         className="dividend-table-region"
       >
@@ -162,25 +131,7 @@ export function DividendRankingTable({
                 >
                   <Tooltip
                     toggleOnClick
-                    content={
-                      column.label +
-                      (column.key === "referencePrice" && market
-                        ? ", em reais (R$). Sem cotação válida, aparece o preço da pesquisa."
-                        : column.key === "safetyMargin" && market
-                          ? ": (preço-teto − cotação de mercado) ÷ preço-teto, com duas casas e recalculada a cada cotação. Fica negativa quando a cotação passa do teto e não representa retorno garantido."
-                          : column.key === "ceilingPrice"
-                            ? ". Premissa histórica da planilha, não uma taxa de mercado atual nem garantia de retorno." +
-                              (market ? " Só muda com uma nova análise." : "")
-                            : column.format === "currency"
-                              ? ". Valor em reais (R$)."
-                              : column.format === "quantity"
-                                ? ". Quantidade de ações informada na pesquisa."
-                                : column.format === "number"
-                                  ? ". Múltiplo em vezes."
-                                  : column.format.startsWith("percent")
-                                    ? ". Percentual informado na pesquisa."
-                                    : ". Informação preservada da fonte.")
-                    }
+                    content={columnHelp(column, Boolean(market))}
                   >
                     <button type="button" className="dividend-header-control">
                       <span>{tableLabels[column.key]}</span>

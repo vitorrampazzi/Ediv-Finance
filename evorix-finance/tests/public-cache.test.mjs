@@ -39,6 +39,18 @@ for (const name of [
 
 const { pool } = await import("../server/database.js");
 const forbidden = [];
+// A fictitious member: only the session read and the progress read are answered.
+const MEMBER_ROW = {
+  id: 1,
+  name: "Conta de teste",
+  email: "conta@example.test",
+  email_verified_at: "2026-01-01 00:00:00.000",
+  created_at: "2026-01-01 00:00:00.000",
+  role: "USER",
+  session_id: 1,
+  session_created_at: "2026-11-01 00:00:00.000",
+  session_expires_at: "2099-01-01 00:00:00.000",
+};
 pool.execute = async (sql) => {
   const text = sql.replace(/\s+/g, " ").trim();
   if (text.startsWith("DELETE FROM request_limits"))
@@ -49,6 +61,10 @@ pool.execute = async (sql) => {
     return [[{ hits: 1, expires_at: "2099-01-01 00:00:00.000" }]];
   if (/^DELETE FROM (user_sessions|email_verification_tokens) WHERE /.test(text))
     return [{ affectedRows: 0 }];
+  if (text.startsWith("SELECT u.id, u.name, u.email"))
+    return [[MEMBER_ROW]];
+  if (text.startsWith("SELECT lesson_id FROM learning_progress"))
+    return [[]];
   forbidden.push(text.slice(0, 80));
   throw new Error("Consulta fora da lista permitida no teste de cache");
 };
@@ -62,6 +78,7 @@ const { app } = await import("../server/app.js");
 const EXPECTED_INFORMATION_CACHE =
   "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
 const SESSION_COOKIE = "evorix_session=00000000-0000-4000-8000-000000000000";
+const MEMBER_COOKIE = `evorix_session=${"A".repeat(43)}`;
 
 let server;
 let base;
@@ -123,6 +140,18 @@ test("/api/learning continua no-store", async () => {
   // Control: without sharedCache the limiter headers stay, so the check above is meaningful.
   assert.notEqual(response.rateLimit, null);
   assert.notEqual(response.rateLimitPolicy, null);
+});
+
+test("/api/learning com sessão continua no-store e devolve as 7 URLs", async () => {
+  const response = await get("/api/learning", { Cookie: MEMBER_COOKIE });
+  assert.equal(response.status, 200);
+  assert.equal(response.cacheControl, "no-store");
+  const data = JSON.parse(response.body);
+  assert.equal(data.access, "full");
+  assert.equal(
+    data.lessons.filter((lesson) => typeof lesson.videoEmbedUrl === "string").length,
+    7,
+  );
 });
 
 test("nenhuma consulta fora da lista permitida foi tentada", () => {
