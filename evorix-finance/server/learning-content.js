@@ -24,6 +24,7 @@ export const lessons = [
   {
     id: "corretora",
     title: "O que é uma corretora de investimentos",
+    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/I3ns4SmiCHg",
     text: "Para comprar ações, fundos imobiliários ou títulos de renda fixa, você precisa de um intermediário: um banco ou uma corretora de investimentos. A corretora funciona como uma corretora de imóveis: aproxima quem quer comprar de quem quer vender e cuida da parte operacional. Antes de investir, porém, vem a reserva de emergência.",
     sections: [
       {
@@ -67,6 +68,7 @@ export const lessons = [
   {
     id: "acoes",
     title: "Ações: vantagens e riscos",
+    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/opr1WI9KnX8",
     text: "Comprar uma ação é virar sócio de uma empresa. Você não precisa ter a ideia, montar a operação nem administrar o negócio: participa do resultado de quem faz isso. Essa participação traz um potencial de retorno maior que o da renda fixa e, junto com ele, riscos que precisam ser conhecidos antes de investir.",
     sections: [
       {
@@ -114,6 +116,7 @@ export const lessons = [
   {
     id: "comprar-acoes",
     title: "Como comprar ações: lotes, fracionário e eventos",
+    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/iyGSotDRekU",
     text: "Na hora de comprar, você encontra dois mercados, o lote padrão e o fracionário, e um código para cada ação, o ticker. Depois da compra, a empresa pode fazer eventos que mudam a quantidade de ações que você tem. Entender esses eventos evita sustos ao abrir o extrato.",
     sections: [
       {
@@ -173,6 +176,7 @@ export const lessons = [
   {
     id: "inflacao",
     title: "O que é inflação e por que ela importa",
+    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/lgTWQVok9lg",
     text: "Inflação é o aumento generalizado dos preços de bens e serviços. Quando os preços sobem mais que a renda, o mesmo salário compra menos coisas. Para o investidor, a inflação é a régua mínima: um investimento que rende menos que ela faz você perder poder de compra.",
     sections: [
       {
@@ -228,6 +232,7 @@ export const lessons = [
   {
     id: "ciclos",
     title: "Ciclos econômicos: juros, lucros e preços",
+    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/DfFnkAXHd6o",
     text: "A economia alterna fases de aceleração e de desaceleração, e a taxa de juros está no centro desse movimento. Entender esses ciclos ajuda a ter paciência nos momentos ruins e cautela nos momentos de euforia, sem tentar adivinhar cada movimento do mercado.",
     sections: [
       {
@@ -275,6 +280,7 @@ export const lessons = [
   {
     id: "fundamentalista",
     title: "Análise fundamentalista: do setor à empresa",
+    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/mLL51LnRMw8",
     text: "A análise fundamentalista estuda o negócio para estimar quanto uma empresa vale, e não para adivinhar o próximo movimento do preço. Ela parte da ideia de que a empresa vai continuar existindo e gerando resultados por muitos anos, que é exatamente o horizonte de quem investe em dividendos.",
     sections: [
       {
@@ -330,6 +336,7 @@ export const lessons = [
   {
     id: "preco-teto",
     title: "Valuation por dividendos e preço-teto",
+    videoEmbedUrl: "https://www.youtube-nocookie.com/embed/o7UuO2uPP1I",
     text: "Valuation é o processo de estimar quanto vale uma empresa. Para quem investe em dividendos, a pergunta prática é: até que preço vale a pena comprar esta ação, considerando os dividendos que ela pode pagar? A resposta é o preço-teto. Ele não prevê o futuro; ele ajuda a não pagar caro demais.",
     sections: [
       {
@@ -383,6 +390,7 @@ export const lessons = [
     ],
   },
 ];
+// O vídeo só sai com sessão: o ramo do visitante usa a lista explícita de campos abaixo.
 export function serializeLessons(authenticated) {
   return lessons.map((lesson) => {
     if (authenticated) return { ...lesson, locked: false };

@@ -164,6 +164,16 @@ try {
       await expect(publicPage.locator("#sala-de-aula")).toContainText(
         openLesson.text,
       );
+      // The video waits for an account: an invitation, no player, no id.
+      await expect(publicPage.locator("#sala-de-aula")).toContainText(
+        "Crie sua conta para assistir à aula",
+      );
+      await expect(publicPage.locator("#sala-de-aula iframe")).toHaveCount(0);
+      await expect(
+        publicPage.getByRole("button", { name: "Carregar vídeo", exact: true }),
+      ).toHaveCount(0);
+      const guestLearning = await publicPage.request.get(root + "/api/learning");
+      assert.doesNotMatch(await guestLearning.text(), /videoEmbedUrl/);
       await publicPage.locator('[data-playlist-item="corretora"]').click();
       await expect(publicPage.locator("#sala-de-aula")).toContainText(
         /conta gratuita|criar conta/i,
@@ -408,6 +418,11 @@ try {
         lessons[0].title,
       );
       await expect(progress(page)).toHaveAttribute("aria-valuenow", "0");
+      // Member: the video is a button until the click; no iframe before it.
+      await expect(
+        page.getByRole("button", { name: "Carregar vídeo", exact: true }).first(),
+      ).toBeVisible();
+      await expect(page.locator("iframe")).toHaveCount(0);
     },
   );
   await check(

@@ -38,6 +38,6 @@ As chamadas de cadastro e login preservam o destino por `next`. O destino é val
 no cliente e no servidor, aceitando apenas rotas internas permitidas. O link de
 confirmação de e-mail encaminha para o login com esse destino.
 
-Visitantes podem conhecer o produto pela home, pelo mercado público, pela primeira aula e pelo glossário.
+Visitantes podem conhecer o produto pela home, pelo mercado público, pela aula aberta e pelo glossário. Os vídeos das aulas pedem conta gratuita; a parte escrita da aula aberta continua aberta.
 Os convites explicam os benefícios da conta e sempre oferecem a opção de entrar.
 Os limites são aplicados no servidor e não dependem de esconder HTML ou de CSS.

@@ -542,17 +542,6 @@ export function publicationMarket(
         publishedAt: publication.publishedAt,
       },
     ),
-    // The usual text once a quote arrives: it reserves the note's height.
-    noteSizer: rankingMarketNote(
-      {
-        loading: false,
-        failed: false,
-        applies: true,
-        hasData: true,
-        checkedAt: new Date(now).toISOString(),
-        publishedAt: publication.publishedAt,
-      },
-    ),
   };
 }
 
@@ -565,17 +554,15 @@ export type RankingNoteState = {
   publishedAt: string | null;
 };
 
-// The note next to the ranking: formula, source and time, and which
-// publication the ceiling price comes from.
+// The note under the ranking table. Empty while the quote is loading or valid
+// (the formula lives in the "Margem de segurança" tooltip); a degraded state
+// keeps only its own sentence.
 export function rankingMarketNote(state: RankingNoteState) {
-  const formula = `Margem de segurança = ${safetyMarginFormula}, recalculada a cada cotação; fica negativa quando a cotação passa do teto.`;
-  const ceiling = `O preço-teto vem da publicação e só muda com uma nova análise.`;
-  if (state.loading)
-    return `Preço de mercado: cotação da ação na bolsa. ${formula} ${ceiling}`;
+  if (state.loading) return "";
   if (state.applies)
     return state.failed
-      ? `Preço de mercado: última cotação válida; os valores aparecem como defasados. ${formula} ${ceiling}`
-      : `Preço de mercado: cotação da ação na bolsa. ${formula} ${ceiling}`;
+      ? `Preço de mercado: última cotação válida; os valores aparecem como defasados.`
+      : "";
   const research = "os da pesquisa";
   return state.hasData
     ? `Nesta versão, preço de mercado e margem de segurança são ${research}: a cotação de mercado acompanha só a publicação mais recente.`

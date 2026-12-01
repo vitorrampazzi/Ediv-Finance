@@ -27,8 +27,10 @@ diretamente ao capítulo. Reiniciar o progresso pede confirmação.
    a equipe tem autorização para disponibilizar o material do curso no site.
 2. Hospedar o vídeo no YouTube ou Vimeo. Não adicionar arquivos grandes de vídeo
    ao Git nem ao bundle do frontend.
-3. Associar cada vídeo ao capítulo em `src/lib/learningCatalog.ts`, no campo
+3. Associar cada vídeo à aula em `server/learning-content.js`, no campo
    `videoEmbedUrl`, preservando os IDs das aulas para manter o progresso salvo.
+   As URLs ficam só no servidor e chegam apenas a quem tem conta; o
+   `src/lib/learningCatalog.ts` guarda só `hasVideo: true`.
    Para novas aulas, adicionar também a definição educativa em
    `server/learning-content.js` e incluir o ID no curso correspondente em
    `learningCourses`. O catálogo determina a ordem e os componentes montam as

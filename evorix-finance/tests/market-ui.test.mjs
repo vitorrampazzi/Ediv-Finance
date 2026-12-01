@@ -326,11 +326,8 @@ test("a publication: market data applies only to the one it was computed for", (
   assert.equal(latest.views.get("TIMS3").margin.text, "40,07%");
   assert.equal(latest.views.get("SYN2").margin.text, "2,00%");
   assert.equal(latest.views.get("SYN2").margin.state, "research");
-  assert.equal(
-    latest.note,
-    "Preço de mercado: cotação da ação na bolsa. Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto, recalculada a cada cotação; fica negativa quando a cotação passa do teto. O preço-teto vem da publicação e só muda com uma nova análise.",
-  );
-  assert.ok(latest.noteSizer.length >= latest.note.length - 2);
+  // A valid quote shows no note: the formula stays in the column tooltip.
+  assert.equal(latest.note, "");
   const older = publicationMarket(
     entries,
     { data, loading: false, failed: false },
@@ -351,10 +348,12 @@ test("a publication: market data applies only to the one it was computed for", (
     now,
   );
   assert.equal(failed.views.get("TIMS3").price.state, "stale");
-  assert.match(
+  // Degraded: only the state sentence, without the formula or the ceiling text.
+  assert.equal(
     failed.note,
-    /última cotação válida; os valores aparecem como defasados/,
+    "Preço de mercado: última cotação válida; os valores aparecem como defasados.",
   );
+  assert.doesNotMatch(failed.note, /Margem de segurança =|O preço-teto vem da publicação/);
   const waiting = publicationMarket(
     entries,
     { data: null, loading: true, failed: false },
@@ -362,10 +361,7 @@ test("a publication: market data applies only to the one it was computed for", (
     now,
   );
   assert.equal(waiting.views.get("TIMS3").price.state, "loading");
-  assert.match(
-    waiting.note,
-    /^Preço de mercado: cotação da ação na bolsa. Margem/,
-  );
+  assert.equal(waiting.note, "");
   const down = publicationMarket(
     entries,
     { data: null, loading: false, failed: true },
@@ -391,7 +387,7 @@ test("dates of the research", () => {
   assert.equal(publicationDay("data"), null);
   assert.equal(researchDayText("2026-10-20"), "20/10");
   assert.equal(researchDayText("20/10/2026"), null);
-  assert.doesNotMatch(
+  assert.equal(
     rankingMarketNote({
       loading: false,
       failed: false,
@@ -400,7 +396,7 @@ test("dates of the research", () => {
       checkedAt: "2026-11-04T20:55:00Z",
       publishedAt,
     }),
-    /consultada|\d{2}\/\d{2}/,
+    "",
   );
 });
 

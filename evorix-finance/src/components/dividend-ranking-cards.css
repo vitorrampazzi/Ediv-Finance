@@ -1,0 +1,152 @@
+/* Ranking in cards ("Resumir" view). One column at 320 px, two or more from
+   about 768 px; the cards line up with no gap between them. */
+.dividend-ranking-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.dividend-ranking-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--ediv-border);
+  border-radius: 0.75rem;
+  background: var(--ediv-surface);
+}
+.dividend-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.dividend-card-code {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  color: var(--ediv-muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+.dividend-card-position strong {
+  color: var(--ediv-text);
+  font-weight: 600;
+}
+.dividend-card-ticker {
+  color: var(--ediv-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dividend-card-sector {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--ediv-border);
+  border-radius: 999px;
+  color: var(--ediv-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.dividend-card-name {
+  margin: 0;
+  color: var(--ediv-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+/* The link covers the whole card; the ⓘ buttons sit above it. */
+.dividend-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+.dividend-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+.dividend-card-link:hover {
+  text-decoration: underline;
+}
+.dividend-card-link:focus-visible {
+  outline: none;
+}
+.dividend-card-link:focus-visible::after {
+  outline: 2px solid var(--ediv-accent);
+  outline-offset: 3px;
+}
+/* Four rows of the same height: each row is one 44 px ⓘ target, so the
+   targets never overlap. */
+.dividend-card-values {
+  display: grid;
+  gap: 0;
+  margin: auto 0 0;
+  min-width: 0;
+}
+/* One line per value: label and ⓘ on the left, value on the right, aligned by
+   the text baseline. The sub-line ("defasada", "da pesquisa") sits under the
+   value. Wraps only when the line does not fit (320 px). */
+.dividend-card-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+}
+.dividend-card-value dt {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 0;
+  color: var(--ediv-muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+.dividend-card-value dd {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  color: var(--ediv-text);
+  font-weight: 600;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+/* The sub-line ("defasada", "da pesquisa") may wrap inside the card. */
+.dividend-ranking-card .market-cell-sub {
+  white-space: normal;
+  font-weight: 400;
+}
+/* 44 px touch target; the row is 44 px tall, so no target reaches the next one. */
+.dividend-card-info {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0 -0.5rem 0 -0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--ediv-muted);
+  cursor: pointer;
+}
+.dividend-card-info:focus-visible {
+  outline: 2px solid var(--ediv-accent);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}

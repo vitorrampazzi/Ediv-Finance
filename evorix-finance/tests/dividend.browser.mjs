@@ -547,20 +547,11 @@ try {
           );
         assert.ok(fits, "Os valores de mercado cabem na coluna " + column);
       }
-      const hint = page.locator(".dividend-table-hint");
-      assert.doesNotMatch(await hint.textContent(), /\b\d{2}\/\d{2}\/\d{4}\b/);
-      await expect(hint).toContainText(
-        "Preço de mercado: cotação da ação na bolsa.",
-      );
-      await expect(hint).toContainText(
-        "Margem de segurança = (preço-teto − cotação de mercado) ÷ preço-teto, recalculada a cada cotação",
-      );
-      await expect(hint).toContainText(
-        "O preço-teto vem da publicação e só muda com uma nova análise.",
-      );
+      // Valid quote: no note above the table, and none of the removed texts.
+      await expect(page.locator(".dividend-table-hint")).toHaveCount(0);
       assert.doesNotMatch(
         await page.locator("body").innerText(),
-        /tempo real/i,
+        /Resumo do ranking|Como ler o ranking|Compare com o mercado|Entenda o preço teto|Abra a empresa|tempo real/i,
       );
     },
   );
@@ -596,6 +587,243 @@ try {
       }
       await page.screenshot({ path: output + "/broker-examples.png" });
       await page.getByLabel("Buscar empresa ou ticker").fill("");
+    },
+  );
+  await run(
+    "Busca controlada pela URL: campo e URL não duplicam texto; chip, Limpar filtros e voltar atualizam o campo",
+    async () => {
+      const field = () => page.getByLabel("Buscar empresa ou ticker");
+      const busca = (value) => (url) => url.searchParams.get("busca") === value;
+      await page.goto(origin + "/app/ranking");
+      await page.waitForLoadState("networkidle");
+      // (a) the same text filled twice in a row
+      await field().fill("SYN1");
+      await field().fill("SYN1");
+      await expect(field()).toHaveValue("SYN1");
+      await expect(page).toHaveURL(busca("SYN1"));
+      // (b) typed one key at a time into an empty field
+      await field().fill("");
+      await field().pressSequentially("SYN12", { delay: 0 });
+      await expect(field()).toHaveValue("SYN12");
+      await expect(page).toHaveURL(busca("SYN12"));
+      // (c) the chip and "Limpar filtros" empty the field
+      await page.getByRole("button", { name: "Remover Busca: SYN12" }).click();
+      await expect(field()).toHaveValue("");
+      await expect(page).not.toHaveURL(/busca=/);
+      await field().fill("TIMS3");
+      await page.getByRole("button", { name: "Limpar filtros" }).click();
+      await expect(field()).toHaveValue("");
+      await expect(page).not.toHaveURL(/busca=/);
+      // (e) Backspace until empty: the field and the URL lose "busca"
+      await field().fill("SYN1");
+      for (let i = 0; i < 4; i++) await field().press("Backspace");
+      await expect(field()).toHaveValue("");
+      await expect(page).not.toHaveURL(/busca=/);
+      // (f) the field and the URL stop at 80 characters
+      const long = "ABCDEFGHIJ".repeat(8) + "ABCDE";
+      await field().pressSequentially(long, { delay: 0 });
+      await expect(field()).toHaveValue(long.slice(0, 80));
+      await expect(page).toHaveURL(busca(long.slice(0, 80)));
+      await field().fill("");
+      // (g) back inside the app, with the ranking still mounted: the
+      // publication select pushes an entry (no replace), the field then
+      // changes the entry's URL, and goBack returns to the first entry.
+      await page.goto(origin + "/app/ranking?busca=SYN10");
+      await expect(field()).toHaveValue("SYN10");
+      await page.getByLabel("Histórico de publicações").selectOption("1");
+      await expect(page).toHaveURL(/publication=1/);
+      await field().fill("SYN11");
+      await expect(page).toHaveURL(busca("SYN11"));
+      await page.goBack();
+      await expect(field()).toHaveValue("SYN10");
+      await expect(page).toHaveURL(busca("SYN10"));
+    },
+  );
+  await run(
+    "Cartões: Expandir/Resumir troca a visão pela URL; valores e posição iguais à linha; ⓘ igual; Limpar filtros mantém a visão",
+    async () => {
+      const toggle = () =>
+        page.getByRole("button", { name: /^(Expandir|Resumir)$/ });
+      const cards = page.locator(".dividend-ranking-cards");
+      const cardOf = (ticker) =>
+        cards.locator(".dividend-ranking-card", {
+          has: page.locator(".dividend-card-ticker", {
+            hasText: new RegExp(`^${ticker}$`),
+          }),
+        });
+      const squish = (text) => text.replace(/\s+/g, " ").trim();
+      const columns = [
+        "referencePrice",
+        "ceilingPrice",
+        "safetyMargin",
+        "projectedGrossDividendPerShare",
+      ];
+      const tickers = ["SYN10", "SYN11", "SYN12"];
+      await page.goto(origin + "/app/ranking");
+      await page.waitForLoadState("networkidle");
+      await page.getByLabel("Buscar empresa ou ticker").fill("SYN1");
+      // Padrão: linhas, botão "Expandir" sem aria-pressed, URL sem visao.
+      await expect(toggle()).toHaveText("Expandir");
+      await expect(toggle()).toHaveAttribute("aria-controls", "ranking-results");
+      await expect(toggle()).not.toHaveAttribute("aria-pressed");
+      assert.doesNotMatch(page.url(), /visao=/);
+      await expect(cards).toHaveCount(0);
+      // The row values of one company, read in lines.
+      const readRow = async (ticker) => {
+        const row = rowOf(ticker);
+        const values = {
+          position: squish(await row.locator("td").first().textContent()),
+        };
+        for (const column of columns)
+          values[column] = squish(
+            await row.locator(`td[data-column="${column}"]`).textContent(),
+          );
+        return values;
+      };
+      // The card must show the same texts (values and sub-lines) as the row.
+      const compareCard = async (ticker, values) => {
+        const card = cardOf(ticker);
+        await expect(card).toHaveCount(1);
+        assert.equal(
+          squish(await card.locator(".dividend-card-position strong").textContent()),
+          values.position,
+          ticker + ": posição",
+        );
+        for (const column of columns)
+          assert.equal(
+            squish(await card.locator(`[data-column="${column}"] dd`).textContent()),
+            values[column],
+            ticker + ": " + column,
+          );
+      };
+      // Reads the row in lines, then compares it with the card in cards.
+      // The search is typed once per company (or passed in when it covers
+      // several companies, to keep the filter that the ⓘ check uses).
+      const sameAsRow = async (ticker, search = ticker) => {
+        const field = page.getByLabel("Buscar empresa ou ticker");
+        if ((await field.inputValue()) !== search) await field.fill(search);
+        await expect(field).toHaveValue(search);
+        await expect(page).toHaveURL((url) => url.searchParams.get("busca") === search);
+        if ((await cards.count()) > 0) await toggle().click();
+        await expect(table).toBeVisible();
+        // Wait for the filter to reach the table before reading its row.
+        await expect(rowOf(ticker)).toHaveCount(1);
+        const values = await readRow(ticker);
+        await toggle().click();
+        await expect(cards).toBeVisible();
+        await compareCard(ticker, values);
+      };
+      for (const ticker of tickers) await sameAsRow(ticker, "SYN1");
+      await expect(toggle()).toHaveText("Resumir");
+      await expect(page).toHaveURL(/visao=cartoes/);
+      await expect(table).toHaveCount(0);
+      // The ⓘ of the card has the header's text.
+      await cardOf("SYN10")
+        .getByRole("button", { name: "Explicação: Preço teto" })
+        .click();
+      await expect(page.locator(".ediv-tooltip-content:visible")).toContainText(
+        "Preço Teto baseado em 6,81% de yield (Taxa do Tesouro IPCA+ 2037 com juros semestrais). Premissa histórica da planilha, não uma taxa de mercado atual nem garantia de retorno. Só muda com uma nova análise.",
+      );
+      await cardOf("SYN10")
+        .getByRole("button", { name: "Explicação: Preço teto" })
+        .click();
+      // Back to the rows: "visao" leaves the URL.
+      await toggle().click();
+      await expect(table).toBeVisible();
+      await expect(toggle()).toHaveText("Expandir");
+      assert.doesNotMatch(page.url(), /visao=/);
+      await expect(cards).toHaveCount(0);
+      // Any other value opens the rows.
+      await page.goto(origin + "/app/ranking?visao=xyz");
+      await expect(table).toBeVisible();
+      await expect(toggle()).toHaveText("Expandir");
+      // "Limpar filtros" clears the search but keeps the view, and the view is no chip.
+      await page.goto(origin + "/app/ranking?visao=cartoes");
+      await expect(cards).toBeVisible();
+      await page.getByLabel("Buscar empresa ou ticker").fill("SYN1");
+      await expect(
+        page.getByRole("list", { name: "Filtros e ordenação ativos" }),
+      ).not.toContainText(/cart/i);
+      await page.getByRole("button", { name: "Limpar filtros" }).click();
+      await expect(page.getByLabel("Buscar empresa ou ticker")).toHaveValue("");
+      await expect(page).toHaveURL(/visao=cartoes/);
+      await expect(cards).toBeVisible();
+      // A company opened from a card comes back in cards.
+      await page.getByLabel("Buscar empresa ou ticker").fill("SYN10");
+      await cardOf("SYN10").locator(".dividend-card-link").click();
+      await expect(page).toHaveURL(/\/app\/ranking\/acao\/SYN10/);
+      await page.getByRole("link", { name: /Voltar ao ranking/ }).click();
+      await expect(cards).toBeVisible();
+      await expect(page).toHaveURL(/visao=cartoes/);
+      // Other states, with the same rule: "da pesquisa", "Não informado" and
+      // "defasada" (a failed refresh after the last valid quote).
+      await sameAsRow("ALOS3");
+      await expect(
+        cardOf("ALOS3").locator('[data-column="safetyMargin"] .market-cell-sub'),
+      ).toHaveText("da pesquisa");
+      await sameAsRow("SYN16");
+      await expect(
+        cardOf("SYN16").locator('[data-column="safetyMargin"] dd'),
+      ).toHaveText("Não informado");
+      // Same refresh as the stale-state case below: hide the tab, then show it.
+      const setVisibility = (hidden) =>
+        page.evaluate((hidden) => {
+          Object.defineProperty(document, "hidden", {
+            configurable: true,
+            get: () => hidden,
+          });
+          document.dispatchEvent(new Event("visibilitychange"));
+        }, hidden);
+      const callsBeforeFailure = rankingCalls().length;
+      await setVisibility(true);
+      await page.clock.fastForward("16:00");
+      market.failRanking = true;
+      await setVisibility(false);
+      await expect.poll(() => rankingCalls().length).toBeGreaterThan(callsBeforeFailure);
+      await sameAsRow("TIMS3");
+      await expect(
+        cardOf("TIMS3").locator('[data-column="referencePrice"] .market-cell-sub'),
+      ).toContainText("defasada");
+      await expect(
+        cardOf("TIMS3").locator('[data-column="safetyMargin"] .market-cell-sub'),
+      ).toHaveText("defasada");
+      market.failRanking = false;
+      // Without horizontal scroll at 320 px, in both views; screenshots in
+      // light and dark at 320, 768 and 1280 px.
+      await page.goto(origin + "/app/ranking");
+      for (const [width, view] of [
+        [320, "linhas"],
+        [320, "cartoes"],
+        [768, "cartoes"],
+        [1280, "cartoes"],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        if (view === "cartoes") {
+          await toggle().click();
+          await expect(cards).toBeVisible();
+        } else {
+          await expect(table).toBeVisible();
+        }
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        assert.ok(overflow <= 0, `rolagem horizontal em ${width} px (${view}): ${overflow}`);
+        for (const theme of ["light", "dark"]) {
+          await page.evaluate(
+            (name) => (document.documentElement.dataset.theme = name),
+            theme,
+          );
+          await page.screenshot({
+            path: `${output}/cartoes-${view}-${width}-${theme}.png`,
+            fullPage: true,
+          });
+        }
+        await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+        if (view === "cartoes") await toggle().click();
+      }
+      await page.setViewportSize({ width: 1366, height: 900 });
     },
   );
   await run(

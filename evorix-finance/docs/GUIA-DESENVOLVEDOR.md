@@ -81,8 +81,8 @@ Salvar rascunho não publica; rascunhos pertencem à conta que os criou.
 ### Escola
 
 - `src/pages/Aprender.tsx`: carrega aulas, seleciona capítulo e salva progresso.
-- `src/lib/learningCatalog.ts`: cursos, ordem, metadados e URLs dos vídeos.
-- `server/learning-content.js`: textos, exercícios e definições das aulas.
+- `src/lib/learningCatalog.ts`: cursos, ordem e metadados (sem URL de vídeo).
+- `server/learning-content.js`: textos, exercícios, definições das aulas e as URLs dos vídeos (`videoEmbedUrl`), enviadas só a quem tem conta.
 - `LearningJourney`, `LearningCourseCarousel`, `LearningPlaylist`, `LearningVideo`
   e `LearningQuiz`: percurso, seleção, player e exercício.
 - `server/learning.js`: acesso e persistência das conclusões.

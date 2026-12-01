@@ -7,6 +7,7 @@ import {
   serializeLessons,
 } from "../server/learning-content.js";
 import {
+  approvedVideoEmbed,
   learningChapters,
   learningCourses as clientCourses,
   openLessonId as clientOpenLessonId,
@@ -149,4 +150,36 @@ test("server and client catalogs agree on lesson order, courses and the open les
     learningCourses.some((course) => course.chapterIds.includes(openLessonId)),
     "the open lesson must belong to a course",
   );
+});
+
+const videoIds = lessons.map((lesson) => lesson.videoEmbedUrl.split("/").pop());
+
+test("visitante nunca recebe vídeo: nenhuma URL, nenhum id e nenhuma chave de vídeo", () => {
+  assert.equal(new Set(videoIds).size, 7, "each lesson has its own video");
+  assert.ok(videoIds.every((id) => id.length === 11));
+  const guest = JSON.stringify(serializeLessons(false));
+  for (const key of ["videoEmbedUrl", "youtube", "vimeo", "embed"])
+    assert.equal(guest.includes(key), false, `${key} must not reach guests`);
+  for (const id of videoIds)
+    assert.equal(guest.includes(id), false, `video id ${id} must not reach guests`);
+});
+
+test("membro recebe as 7 URLs de vídeo, todas aprovadas por approvedVideoEmbed", () => {
+  const urls = serializeLessons(true).map((lesson) => lesson.videoEmbedUrl);
+  assert.equal(urls.length, 7);
+  assert.ok(urls.every((url) => typeof url === "string"));
+  assert.ok(
+    urls.every((url) => approvedVideoEmbed(url) !== null),
+    "every member URL passes approvedVideoEmbed",
+  );
+  assert.equal(new Set(urls).size, 7, "member URLs are distinct");
+});
+
+test("URLs de vídeo têm só o formato do YouTube sem nada além do id", () => {
+  for (const lesson of lessons)
+    assert.match(
+      lesson.videoEmbedUrl,
+      /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/,
+      `${lesson.id} video URL`,
+    );
 });

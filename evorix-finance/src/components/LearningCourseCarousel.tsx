@@ -1,7 +1,7 @@
 import { Tooltip } from "./Tooltip";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock3 } from "lucide-react";
-import { approvedVideoEmbed, openLessonId } from "../lib/learningCatalog";
+import { openLessonId } from "../lib/learningCatalog";
 import "./learning-workspace.css";
 
 type Course = {
@@ -17,7 +17,7 @@ type LearningCourseCarouselProps = {
   chapters: {
     id: string;
     readingMinutes: number;
-    videoEmbedUrl: string | null;
+    hasVideo: boolean;
   }[];
   completed: string[];
   isAuthenticated?: boolean;
@@ -179,8 +179,7 @@ export function LearningCourseCarousel({
               count === course.chapterIds.length && count > 0;
             const availableVideos = chapters.filter(
               (chapter) =>
-                course.chapterIds.includes(chapter.id) &&
-                approvedVideoEmbed(chapter.videoEmbedUrl),
+                course.chapterIds.includes(chapter.id) && chapter.hasVideo,
             ).length;
             return (
               <li
@@ -248,9 +247,11 @@ export function LearningCourseCarousel({
                     </>
                   )}
                   <p className="ediv-learning-course-video-status">
-                    {availableVideos
-                      ? `${availableVideos} ${availableVideos === 1 ? "vídeo disponível" : "vídeos disponíveis"}`
-                      : "Vídeos em preparação. Texto e exercícios já disponíveis"}
+                    {availableVideos === 0
+                      ? "Vídeos em preparação. Texto e exercícios já disponíveis"
+                      : isAuthenticated
+                        ? `${availableVideos} ${availableVideos === 1 ? "vídeo disponível" : "vídeos disponíveis"}`
+                        : `${availableVideos} ${availableVideos === 1 ? "vídeo com conta gratuita" : "vídeos com conta gratuita"}`}
                   </p>
                   {firstChapterId && (
                     <button
