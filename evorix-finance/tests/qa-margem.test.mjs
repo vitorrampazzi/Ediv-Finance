@@ -1425,7 +1425,7 @@ test("C pelas rotas: várias cotações seguidas; ranking, página pública, cot
     const [market, top, quote, series] = await Promise.all([
       call("/api/rankings/market", { auth: true }),
       call("/api/rankings/public"),
-      call("/api/market/quote/PETR4"),
+      call("/api/market/quote/PETR4", { auth: true }),
       call("/api/rankings/price-series/PETR4?basis=nominal", { auth: true }),
     ]);
     for (const answer of [market, top, quote, series])
@@ -1513,7 +1513,10 @@ test("F pelas rotas: código inválido é recusado sem chamar a brapi; teto ause
     "/api/rankings/price-series/PETR4?granularity=weekly",
   ])
     assert.equal((await call(path, { auth: true })).status, 400, path);
-  assert.equal((await call("/api/market/quote/PETR4%26x%3D1")).status, 400);
+  assert.equal(
+    (await call("/api/market/quote/PETR4%26x%3D1", { auth: true })).status,
+    400,
+  );
   assert.equal(
     (await call("/api/rankings/price-series/WEGE3", { auth: true })).status,
     404,
