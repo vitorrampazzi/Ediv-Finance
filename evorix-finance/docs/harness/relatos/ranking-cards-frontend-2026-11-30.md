@@ -111,6 +111,47 @@ Capturas regeradas (pasta fora do repositório, `ranking-cards-qa/dividend-carto
 
 Resultados depois das correções: lint 0, tsc 0, `npm test` 344 de 344, `npm run build` 0, `seo.dist` 10 de 10, `tests/dividend.browser.mjs` exit 0 com 16 PASS. CLS continua não medido.
 
+## Busca controlada pela URL
+
+**Causa.** O campo de busca de `/app/ranking` tinha como valor só `searchParams.get("busca")`. Cada tecla gravava a URL com `setSearchParams`. O roteador grava a URL na hora, mas o React aplica a nova location dentro de uma transição. Se a digitação seguinte ou uma navegação de volta chegava antes de o React renderizar o valor anterior, o campo podia mostrar texto antigo ou duplicado. Em testes automatizados, dois `fill` seguidos ou uma digitação rápida produziam `SYN1SYN1`.
+
+**Correção** (`src/pages/IncomeRanking.tsx`).
+- O campo tem valor local (`draftSearch`), atualizado na hora da digitação.
+- Uma ref (`pendingSearch`) guarda os valores escritos pelo campo que ainda não voltaram da URL. Um valor que chega da URL e está na fila é eco e é descartado até ele. Qualquer outro valor é externo: limpa a fila e atualiza o campo.
+- A comparação para entrar na fila é com o último valor pendente: `pendingSearch.current.at(-1) ?? search`.
+- O efeito que sincroniza o campo roda com as dependências `[search, location.key]`. A location muda em toda navegação, inclusive quando a URL volta ao valor que o React já mostrava. Sem isso, o efeito não rodava e o campo ficava com um texto que não era o filtro aplicado.
+- A filtragem continua lendo `search` da URL. Sem debounce e sem analytics novo.
+
+**Prova do passo (g)** (voltar dentro do app, com a página montada). Log temporário no próprio arquivo de teste, removido em seguida; conferido: nenhuma ocorrência de `PROBE` no arquivo final. Cópias do arquivo de teste não subiam o servidor (erro `ERR_HTTP_RESPONSE_CODE_FAILURE` na primeira navegação), por isso a prova foi feita no arquivo original.
+- (a) Logo após `goBack()`: URL com `busca=SYN10`, campo com `SYN11`. Hipótese confirmada: a URL voltou, o React ainda não tinha renderizado `SYN11`, e `search` não mudou. Com `search` parado, o efeito antigo (dependência só `[search]`) não rodava.
+- (b) Com o chip "Remover Busca: SYN11" visível antes de `goBack()`: campo `SYN10`, URL `busca=SYN10`. O passo passou. Por isso o passo (g) do teste não espera o chip: ele é a regressão desse caso.
+
+**Teste** (`tests/dividend.browser.mjs`).
+- `sameAsRow` preenche o campo só se o valor for diferente, espera campo e URL com `busca` exatamente igual antes de ler a linha.
+- Caso "Busca controlada pela URL", na ordem:
+  - (a) `fill("SYN1")` duas vezes seguidas: campo e URL `SYN1`.
+  - (b) campo vazio com `pressSequentially("SYN12", { delay: 0 })`: campo e URL `SYN12`.
+  - (c) chip "Remover Busca" e "Limpar filtros" deixam o campo vazio e a URL sem `busca`.
+  - (e) Backspace repetido até vazio: campo vazio e URL sem `busca`.
+  - (f) 85 caracteres digitados: campo e URL com exatamente os 80 primeiros.
+  - (g) voltar com a página montada: o seletor "Histórico de publicações" empurra uma entrada (sem `replace`), o campo muda a URL dessa entrada, e `goBack()` devolve o campo ao `SYN10` da primeira entrada. Este é o caminho coberto: popstate dentro do app, sem recarregar a página.
+- Esperas só do Playwright (`toHaveValue`, `toHaveURL`); sem `sleep` nem `waitForTimeout`.
+
+**Limite conhecido, raro.** A fila usa a primeira ocorrência para o eco. Com a fila `[A, AB, A]` e a URL saltando para `A`, a fila fica `[AB, A]`. Uma mudança externa posterior para `AB` seria ignorada. O `changeFilter` usa `replace: true`, então a digitação não cria entradas no histórico.
+
+**Resultados** (execuções em série, porta 4198 livre antes de cada uma; versão final, com a correção do passo (g)):
+
+| Rodada | Comando | Resultado | Tempo |
+| --- | --- | --- | --- |
+| 1 a 5 | `node tests/dividend.browser.mjs` | exit 0, 17 PASS em cada | 178 s, 176 s, 178 s, 174 s, 177 s |
+| 1 | `node tests/public-rankings.browser.mjs` | exit 0, 10 PASS | 47 s |
+| 1 | `node tests/stock-theme.browser.mjs` | exit 0, 6 PASS | 30 s |
+| 1 | `node tests/qa-margem.browser.mjs` | exit 0, 1 PASS | 8 s |
+
+Antes dessas execuções, na mesma versão: lint 0, `tsc -b --noEmit` 0, `npm test` 344 de 344, `npm run build` 0, `node --test tests/seo.dist.mjs` 10 de 10.
+
+CLS continua não medido.
+
 ## Próximo passo
 
 Lupa (diff completo), Vigia (conferência visual e CLS, que não medi aqui), correções, e depois Chave.

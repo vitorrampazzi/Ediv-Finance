@@ -79,6 +79,28 @@ function MemberIncomeRanking() {
   const resultsRef = useRef<HTMLDivElement>(null);
   const [pagination, setPagination] = useState({ key: "", limit: 10 });
   const search = (searchParams.get("busca") || "").slice(0, 80);
+  // The field shows what was typed at once; the URL catches up later (the
+  // router applies it in a transition). Values written by the field and not
+  // yet back in the URL are kept in `pendingSearch`, so their echo does not
+  // overwrite the text. Any other URL change (chips, Limpar filtros, back and
+  // forward, a link with ?busca=) is external and updates the field.
+  // The location key is also a dependency: a navigation can bring the URL
+  // back to the value React already shows (for example, typing SYN11 and
+  // going back to a SYN10 entry before SYN11 was rendered). Then `search`
+  // does not change, but the location does, and the field must follow it.
+  // This also clears echoes that never arrived.
+  const [draftSearch, setDraftSearch] = useState(search);
+  const pendingSearch = useRef<string[]>([]);
+  useEffect(() => {
+    const pending = pendingSearch.current;
+    const echo = pending.indexOf(search);
+    if (echo >= 0) {
+      pending.splice(0, echo + 1);
+      return;
+    }
+    pending.length = 0;
+    setDraftSearch(search);
+  }, [search, location.key]);
   const requestedSector = (searchParams.get("setor") || "").slice(0, 120);
   const requestedHorizon = searchParams.get("prazo") || "";
   const requestedSort = searchParams.get("ordem") || "";
@@ -754,10 +776,14 @@ function MemberIncomeRanking() {
             <Search size={17} aria-hidden="true" />
             <span className="sr-only">Buscar empresa ou ticker</span>
             <input
-              value={search}
-              onChange={(e) =>
-                changeFilter("busca", e.target.value.slice(0, 80))
-              }
+              value={draftSearch}
+              onChange={(e) => {
+                const value = e.target.value.slice(0, 80);
+                setDraftSearch(value);
+                const last = pendingSearch.current.at(-1) ?? search;
+                if (value !== last) pendingSearch.current.push(value);
+                changeFilter("busca", value);
+              }}
               maxLength={80}
               autoComplete="off"
               enterKeyHint="search"

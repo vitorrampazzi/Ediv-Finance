@@ -590,6 +590,56 @@ try {
     },
   );
   await run(
+    "Busca controlada pela URL: campo e URL não duplicam texto; chip, Limpar filtros e voltar atualizam o campo",
+    async () => {
+      const field = () => page.getByLabel("Buscar empresa ou ticker");
+      const busca = (value) => (url) => url.searchParams.get("busca") === value;
+      await page.goto(origin + "/app/ranking");
+      await page.waitForLoadState("networkidle");
+      // (a) the same text filled twice in a row
+      await field().fill("SYN1");
+      await field().fill("SYN1");
+      await expect(field()).toHaveValue("SYN1");
+      await expect(page).toHaveURL(busca("SYN1"));
+      // (b) typed one key at a time into an empty field
+      await field().fill("");
+      await field().pressSequentially("SYN12", { delay: 0 });
+      await expect(field()).toHaveValue("SYN12");
+      await expect(page).toHaveURL(busca("SYN12"));
+      // (c) the chip and "Limpar filtros" empty the field
+      await page.getByRole("button", { name: "Remover Busca: SYN12" }).click();
+      await expect(field()).toHaveValue("");
+      await expect(page).not.toHaveURL(/busca=/);
+      await field().fill("TIMS3");
+      await page.getByRole("button", { name: "Limpar filtros" }).click();
+      await expect(field()).toHaveValue("");
+      await expect(page).not.toHaveURL(/busca=/);
+      // (e) Backspace until empty: the field and the URL lose "busca"
+      await field().fill("SYN1");
+      for (let i = 0; i < 4; i++) await field().press("Backspace");
+      await expect(field()).toHaveValue("");
+      await expect(page).not.toHaveURL(/busca=/);
+      // (f) the field and the URL stop at 80 characters
+      const long = "ABCDEFGHIJ".repeat(8) + "ABCDE";
+      await field().pressSequentially(long, { delay: 0 });
+      await expect(field()).toHaveValue(long.slice(0, 80));
+      await expect(page).toHaveURL(busca(long.slice(0, 80)));
+      await field().fill("");
+      // (g) back inside the app, with the ranking still mounted: the
+      // publication select pushes an entry (no replace), the field then
+      // changes the entry's URL, and goBack returns to the first entry.
+      await page.goto(origin + "/app/ranking?busca=SYN10");
+      await expect(field()).toHaveValue("SYN10");
+      await page.getByLabel("Histórico de publicações").selectOption("1");
+      await expect(page).toHaveURL(/publication=1/);
+      await field().fill("SYN11");
+      await expect(page).toHaveURL(busca("SYN11"));
+      await page.goBack();
+      await expect(field()).toHaveValue("SYN10");
+      await expect(page).toHaveURL(busca("SYN10"));
+    },
+  );
+  await run(
     "Cartões: Expandir/Resumir troca a visão pela URL; valores e posição iguais à linha; ⓘ igual; Limpar filtros mantém a visão",
     async () => {
       const toggle = () =>
@@ -650,7 +700,10 @@ try {
       // The search is typed once per company (or passed in when it covers
       // several companies, to keep the filter that the ⓘ check uses).
       const sameAsRow = async (ticker, search = ticker) => {
-        await page.getByLabel("Buscar empresa ou ticker").fill(search);
+        const field = page.getByLabel("Buscar empresa ou ticker");
+        if ((await field.inputValue()) !== search) await field.fill(search);
+        await expect(field).toHaveValue(search);
+        await expect(page).toHaveURL((url) => url.searchParams.get("busca") === search);
         if ((await cards.count()) > 0) await toggle().click();
         await expect(table).toBeVisible();
         // Wait for the filter to reach the table before reading its row.
