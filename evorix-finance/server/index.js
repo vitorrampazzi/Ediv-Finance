@@ -48,6 +48,16 @@ try {
             error.code || "database error",
           ),
         );
+      pool
+        .execute(
+          "DELETE FROM email_change_tokens WHERE expires_at <= UTC_TIMESTAMP(3) OR consumed_at IS NOT NULL",
+        )
+        .catch((error) =>
+          console.error(
+            "Expired email change cleanup failed:",
+            error.code || "database error",
+          ),
+        );
     },
     60 * 60 * 1000,
   );

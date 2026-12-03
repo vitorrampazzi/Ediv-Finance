@@ -390,14 +390,22 @@ export const lessons = [
     ],
   },
 ];
-// O vídeo só sai com sessão: o ramo do visitante usa a lista explícita de campos abaixo.
+// O visitante recebe só a abertura e a primeira seção da aula aberta. Vídeo, pontos
+// principais, fontes e quiz saem só com sessão. O ramo do visitante usa lista explícita de campos.
 export function serializeLessons(authenticated) {
   return lessons.map((lesson) => {
     if (authenticated) return { ...lesson, locked: false };
     if (lesson.id !== openLessonId)
       return { id: lesson.id, title: lesson.title, locked: true };
-    const { id, title, text, sections, takeaways, sources } = lesson;
-    return { id, title, text, sections, takeaways, sources, locked: false };
+    const { id, title, text, sections } = lesson;
+    return {
+      id,
+      title,
+      text,
+      sections: sections.slice(0, 1),
+      locked: false,
+      preview: true,
+    };
   });
 }
 

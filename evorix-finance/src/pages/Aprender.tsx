@@ -43,6 +43,8 @@ type Lesson = {
   sections?: { title: string; text: string }[];
   takeaways?: string[];
   sources?: { title: string; url: string }[];
+  // Visitors get only the opening and the first section (serializeLessons).
+  preview?: boolean;
   // Only sent to signed-in members (GET /api/learning).
   videoEmbedUrl?: string;
 };
@@ -609,7 +611,7 @@ function LearningSession({
                   ) : !user ? (
                     <AccountGate
                       title="Crie sua conta para assistir à aula"
-                      description="Os vídeos são para quem tem conta gratuita. A parte escrita desta aula continua aberta mais abaixo nesta página."
+                      description="Os vídeos são para quem tem conta gratuita. Um trecho do texto desta aula está aberto mais abaixo nesta página."
                       next={
                         location.pathname +
                         location.search +
@@ -643,10 +645,14 @@ function LearningSession({
                 <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-evo-textSec">
                   <BookOpen size={15} aria-hidden="true" />
                   <span>Leitura</span>
-                  <Clock3 size={15} aria-hidden="true" />
-                  <span>
-                    {selectedChapter.readingMinutes} min de leitura estimada
-                  </span>
+                  {!selectedLesson.preview && (
+                    <>
+                      <Clock3 size={15} aria-hidden="true" />
+                      <span>
+                        {selectedChapter.readingMinutes} min de leitura estimada
+                      </span>
+                    </>
+                  )}
                   {completed.includes(selectedLesson.id) && (
                     <span className="inline-flex items-center gap-1 text-evo-accent">
                       <CheckCircle2 size={15} aria-hidden="true" /> Exercício
@@ -673,6 +679,27 @@ function LearningSession({
                       </p>
                     </section>
                   ))}
+                  {selectedLesson.preview && !user && (
+                    <div className="learning-locked">
+                      <div className="learning-locked-lines" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                        <i />
+                      </div>
+                      <AccountGate
+                        title="Continue a aula com a conta gratuita"
+                        label="Continuar a aula com conta gratuita"
+                        description="Você leu a abertura e a primeira parte. Com a conta, a aula completa, o vídeo, o exercício e o seu progresso ficam liberados."
+                        next={
+                          location.pathname +
+                          location.search +
+                          "#" +
+                          selectedLesson.id
+                        }
+                      />
+                    </div>
+                  )}
                   {!!selectedLesson.takeaways?.length && (
                     <aside className="mt-7 border-l-2 border-evo-accent pl-5">
                       <h4 className="font-semibold">Pontos principais</h4>

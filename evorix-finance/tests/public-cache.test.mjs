@@ -59,7 +59,7 @@ pool.execute = async (sql) => {
     return [{ affectedRows: 1 }];
   if (text.startsWith("SELECT hits, expires_at FROM request_limits"))
     return [[{ hits: 1, expires_at: "2099-01-01 00:00:00.000" }]];
-  if (/^DELETE FROM (user_sessions|email_verification_tokens) WHERE /.test(text))
+  if (/^DELETE FROM (user_sessions|email_verification_tokens|email_change_tokens) WHERE /.test(text))
     return [{ affectedRows: 0 }];
   if (text.startsWith("SELECT u.id, u.name, u.email"))
     return [[MEMBER_ROW]];

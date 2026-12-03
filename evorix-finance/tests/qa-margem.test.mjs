@@ -1192,7 +1192,7 @@ pool.execute = async (sql, params = []) => {
   if (text.startsWith("SELECT hits, expires_at FROM request_limits"))
     return [[{ hits: 1, expires_at: "2099-01-01 00:00:00.000" }]];
   if (
-    /^DELETE FROM (user_sessions|email_verification_tokens) WHERE expires_at/.test(
+    /^DELETE FROM (user_sessions|email_verification_tokens|email_change_tokens) WHERE expires_at/.test(
       text,
     )
   )

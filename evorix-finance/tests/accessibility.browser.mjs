@@ -142,13 +142,14 @@ try {
                 lesson.id !== openLessonId
                   ? { id: lesson.id, title: lesson.title, locked: true }
                   : {
+                      // Contrato do visitante: abertura, só a primeira seção e preview.
+                      // Sem takeaways nem sources.
                       id: lesson.id,
                       title: lesson.title,
                       text: lesson.text,
-                      sections: lesson.sections,
-                      takeaways: lesson.takeaways,
-                      sources: lesson.sources,
+                      sections: lesson.sections.slice(0, 1),
                       locked: false,
+                      preview: true,
                     },
               ),
           glossary,

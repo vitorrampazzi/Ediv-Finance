@@ -42,13 +42,15 @@ test("guest serialization retains only the open lesson (acoes) and no quiz; memb
     "title",
     "text",
     "sections",
-    "takeaways",
-    "sources",
     "locked",
+    "preview",
   ]);
-  for (const key of ["id", "title", "text", "sections", "takeaways", "sources"])
+  for (const key of ["id", "title", "text"])
     assert.deepEqual(open[key], source[key]);
+  assert.equal(open.sections.length, 1, "guest gets only the first section");
+  assert.deepEqual(open.sections[0], source.sections[0]);
   assert.equal(open.locked, false);
+  assert.equal(open.preview, true);
   for (const lesson of preview)
     for (const key of ["question", "choices", "answer", "explanation"])
       assert.equal(
@@ -181,5 +183,31 @@ test("URLs de vídeo têm só o formato do YouTube sem nada além do id", () => 
       lesson.videoEmbedUrl,
       /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/,
       `${lesson.id} video URL`,
+    );
+});
+
+function collectStrings(value, out = []) {
+  if (typeof value === "string") out.push(value);
+  else if (Array.isArray(value)) value.forEach((item) => collectStrings(item, out));
+  else if (value && typeof value === "object")
+    Object.values(value).forEach((item) => collectStrings(item, out));
+  return out;
+}
+
+test("visitante da aula aberta não recebe o resto da aula: seções seguintes, pontos principais e fontes", () => {
+  const source = lessons.find((lesson) => lesson.id === openLessonId);
+  const allowed = new Set(collectStrings(serializeLessons(false).find((lesson) => lesson.id === openLessonId)));
+  const forbidden = collectStrings([
+    source.sections.slice(1),
+    source.takeaways,
+    source.sources,
+  ]).filter((text) => !allowed.has(text));
+  assert.ok(forbidden.length > 0, "the open lesson has content beyond the preview");
+  const guest = JSON.stringify(serializeLessons(false));
+  for (const text of forbidden)
+    assert.equal(
+      guest.includes(JSON.stringify(text).slice(1, -1)),
+      false,
+      `guest must not receive: ${text.slice(0, 60)}`,
     );
 });

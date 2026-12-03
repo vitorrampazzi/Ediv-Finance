@@ -10,7 +10,7 @@ test("limpeza usa apenas tabelas/indexes existentes, expiração e lotes100, no 
     now: () => time,
   });
   assert.equal(await cleanup(), true);
-  assert.equal(queries.length, 2);
+  assert.equal(queries.length, 3);
   queries.forEach((sql) =>
     assert.match(
       sql,
@@ -20,7 +20,7 @@ test("limpeza usa apenas tabelas/indexes existentes, expiração e lotes100, no 
   assert.equal(await cleanup(), false);
   time = 3600000;
   assert.equal(await cleanup(), true);
-  assert.equal(queries.length, 4);
+  assert.equal(queries.length, 6);
 });
 
 test("requests concorrentes compartilham um trabalho e aguardam sua conclusão", async () => {
@@ -40,7 +40,7 @@ test("requests concorrentes compartilham um trabalho e aguardam sua conclusão",
   assert.equal(calls, 1);
   release();
   assert.deepEqual(await Promise.all([a, b]), [true, true]);
-  assert.equal(calls, 2);
+  assert.equal(calls, 3);
 });
 
 test("falha de limpeza não derruba API nem repete SQL em toda request", async () => {

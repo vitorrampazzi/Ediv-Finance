@@ -2,6 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
+  contactTopicFor,
+  faqCategories,
+  helpTopics,
+  principalAnswerIds,
+  searchSupportAnswers,
+  supportAnswers,
+} from "../src/lib/supportHelp.ts";
+import {
   publicPages,
   pageMetadata,
   accountPaths,
@@ -228,5 +236,90 @@ test("dados estruturados descrevem só o que a página mostra", () => {
       Object.keys(publicPages).map((path) => structuredData(path)),
     ),
     /aggregateRating|review|author|offers|price/i,
+  );
+});
+
+test("central de ajuda: os cinco temas mantêm ids e títulos (Conversas e o suporte dependem deles)", () => {
+  assert.deepEqual(
+    helpTopics.map((topic) => [topic.id, topic.title]),
+    [
+      ["pesquisa", "Ranking e pesquisas"],
+      ["dividendos", "Aprender sobre dividendos"],
+      ["conta", "Conta e acesso"],
+      ["tecnico", "Algo não funcionou"],
+      ["sugestao", "Ideias e sugestões"],
+    ],
+  );
+});
+
+test("central de ajuda: 27 respostas, ids únicos, na ordem do plano, categorias e temas válidos", () => {
+  const planOrder = [
+    "o-que-e", "recomendacao", "sem-conta",
+    "ordem-ranking", "preco-teto", "margem", "margem-muda", "defasada", "indicadores", "nao-informado", "proventos",
+    "como-funcionam", "concluir-aula", "aula-sem-conta", "video-nao-abre", "glossario",
+    "criar-conta", "email-nao-chegou", "esqueci-senha", "alterar-email", "trocar-senha", "dados-conta", "seguranca-conta",
+    "falar-equipe", "prazo-resposta", "erro-pagina", "sugestao",
+  ];
+  assert.equal(supportAnswers.length, 27);
+  assert.deepEqual(supportAnswers.map((answer) => answer.id), planOrder);
+  assert.equal(new Set(supportAnswers.map((answer) => answer.id)).size, 27);
+  const categoryIds = faqCategories.map((category) => category.id);
+  assert.deepEqual(categoryIds, ["comecar", "pesquisa", "aulas", "conta", "atendimento"]);
+  const topicIds = helpTopics.map((topic) => topic.id);
+  for (const answer of supportAnswers) {
+    assert.ok(categoryIds.includes(answer.categoryId), answer.id + ": categoria");
+    assert.ok(topicIds.includes(contactTopicFor(answer)), answer.id + ": tema de contato");
+  }
+  for (const category of faqCategories)
+    assert.ok(topicIds.includes(category.contactTopic), category.id + ": tema");
+});
+
+test("central de ajuda: as sete perguntas principais aparecem nesta ordem", () => {
+  assert.deepEqual(principalAnswerIds, [
+    "sem-conta",
+    "ordem-ranking",
+    "margem",
+    "preco-teto",
+    "como-funcionam",
+    "esqueci-senha",
+    "falar-equipe",
+  ]);
+  for (const id of principalAnswerIds)
+    assert.ok(supportAnswers.some((answer) => answer.id === id), id);
+});
+
+test("central de ajuda: nenhum texto visível traz travessão, tempo real, atraso, brapi, AGF, snapshot ou YouTube", () => {
+  const banned = [/—/, /tempo real/i, /com atraso/i, /brapi/i, /\bAGF\b/, /snapshot/i, /youtube/i];
+  const visible = [
+    ...helpTopics.flatMap((topic) => [topic.title, topic.description, topic.suggestedSubject]),
+    ...faqCategories.flatMap((category) => [category.title, category.description]),
+    ...supportAnswers.flatMap((answer) => [
+      answer.question,
+      ...answer.paragraphs,
+      ...answer.links.map((link) => link.label),
+    ]),
+  ];
+  for (const text of visible)
+    for (const pattern of banned) assert.doesNotMatch(text, pattern, text);
+});
+
+test("central de ajuda: a busca ignora acento e hífen nos dois lados", () => {
+  const ids = (query, categoryId) =>
+    searchSupportAnswers({ query, categoryId }).map((answer) => answer.id);
+  assert.ok(ids("margem seguranca").includes("margem"));
+  assert.ok(ids("email").includes("alterar-email"));
+  assert.ok(ids("e-mail").includes("alterar-email"));
+  assert.ok(ids("preco teto").includes("preco-teto"));
+  assert.deepEqual(
+    ids("", "conta"),
+    [
+      "criar-conta",
+      "email-nao-chegou",
+      "esqueci-senha",
+      "alterar-email",
+      "trocar-senha",
+      "dados-conta",
+      "seguranca-conta",
+    ],
   );
 });

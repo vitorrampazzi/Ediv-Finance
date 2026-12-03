@@ -8,6 +8,22 @@ import {
   localizedDecimal,
   csvDownload,
 } from "../server/spreadsheet.js";
+// server/config.js lê o ambiente ao ser importado. Valores fictícios, sem conexão;
+// só entram chaves que ainda não existem.
+Object.entries({
+  MYSQL_HOST: "db.invalid",
+  MYSQL_DATABASE: "ediv_unit_only",
+  MYSQL_USER: "ediv_unit_only",
+  MYSQL_PASSWORD: "unit-only-not-a-secret",
+  MYSQL_SSL: "false",
+  APP_BASE_URL: "http://127.0.0.1:4180",
+  APP_ORIGIN: "http://127.0.0.1:4180",
+}).forEach(([name, value]) => {
+  process.env[name] ??= value;
+});
+const { accountEmail, emailChangeNotice, maskEmailAddress } = await import(
+  "../server/mail.js"
+);
 const tx = (
   side,
   quantity,
@@ -204,4 +220,56 @@ test("exportação CSV neutraliza fórmulas em textos", () => {
   assert.ok(rows[0].slice(5, 8).every((value) => value.startsWith("'")));
   assert.equal(rows[0][8], "-1,25");
   assert.equal(rows[0][9], "-0");
+});
+
+test("maskEmailAddress mostra dois caracteres com parte local de 4 ou mais, um nos demais", () => {
+  assert.equal(maskEmailAddress("joao@gmail.com"), "jo***@gmail.com");
+  assert.equal(maskEmailAddress("ana@x.com"), "a***@x.com");
+  assert.equal(maskEmailAddress("ab@x.com"), "a***@x.com");
+  assert.equal(maskEmailAddress("a@x.com"), "a***@x.com");
+  assert.equal(
+    maskEmailAddress("maria.silva@dominio.com.br"),
+    "ma***@dominio.com.br",
+  );
+});
+
+const emailBase = {
+  heading: "Título",
+  introduction: "Introdução",
+  link: "https://escola.test/verificar?tipo=troca-email#token",
+  action: "Agir",
+};
+
+test("accountEmail mantém a validade e o aviso no padrão", () => {
+  const html = accountEmail(emailBase);
+  assert.match(html, /O link vale por 30 minutos/);
+  assert.match(html, /Se você não fez esta solicitação, ignore a mensagem/);
+});
+
+test("accountEmail sem validade e sem aviso omite as duas frases e mantém a corretora", () => {
+  const html = accountEmail({
+    ...emailBase,
+    showValidity: false,
+    showIgnoreNote: false,
+  });
+  assert.doesNotMatch(html, /30 minutos/);
+  assert.doesNotMatch(html, /ignore a mensagem/);
+  assert.match(html, /copie o endereço abaixo/);
+  assert.match(html, /não pede senha da corretora ou dados bancários/);
+});
+
+test("aviso ao e-mail atual mostra só o endereço mascarado, sem link de confirmação nem token", () => {
+  const newEmail = "novo.endereco@exemplo.com";
+  const notice = emailChangeNotice({
+    greeting: "Olá, Ana.",
+    maskedAddress: maskEmailAddress(newEmail),
+    reviewUrl: "https://escola.test/app/config",
+  });
+  const everything = `${notice.subject}\n${notice.text}\n${notice.html}`;
+  assert.ok(everything.includes("no***@exemplo.com"), "endereço aparece mascarado");
+  assert.equal(everything.includes(newEmail), false, "novo endereço inteiro não aparece");
+  assert.equal(everything.includes("/verificar"), false, "sem link de confirmação");
+  assert.equal(everything.includes("troca-email"), false, "sem parâmetro do link");
+  assert.match(notice.text, /https:\/\/escola\.test\/app\/config/);
+  assert.doesNotMatch(notice.html, /30 minutos|ignore a mensagem/);
 });

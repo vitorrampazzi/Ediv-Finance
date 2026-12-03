@@ -4,44 +4,20 @@
   "sessions": {
     "coordenacao": {
       "phase": "revisao",
-      "summary": "Integração revisada e validada (tsc, eslint, npm test 294/294, build, navegador sem banco, QA independente com D1/D2 corrigidos); PR e deploy em curso",
-      "updatedAt": "2026-11-16T07:04:03.618Z",
-      "claims": [
-        "src/index.css",
-        "src/typography.css",
-        "public/theme-init.js",
-        "src/lib/theme.ts",
-        "index.html",
-        "tests/theme.test.mjs",
-        "src/components/home",
-        "src/components/sitechrome.tsx",
-        "src/layouts/dashboardlayout.tsx",
-        "src/components/navigation-chrome.css",
-        "src/components/rankinghighlights.tsx",
-        "src/components/rankingpreview.tsx",
-        "docs/evolucao-2026-11-13.md",
-        "docs/harness/relatos/coordenacao-evolucao-2026-11-13.md",
-        "analytics-policy.mjs",
-        "analytics-policy.d.mts",
-        "src/lib/analytics.ts",
-        "tests/analytics.test.mjs",
-        "src/components/privacyconsent.tsx",
-        "src/components/themetoggle.tsx",
-        "site-pages.mjs",
-        "docs/analytics-e-privacidade.md",
-        "docs/seo"
-      ]
+      "summary": "suporte, troca de e-mail e aula aberta: revisado (Lupa), QA (Vigia), gates verdes; publicação em curso",
+      "updatedAt": "2026-12-03T02:49:11.664Z",
+      "claims": []
     },
     "interface": {
       "phase": "concluido",
-      "summary": "Tooltips em camadas, ajuda unificada, tema claro na empresa; metodologia, glossário, cursos e formulários; relatos interface-*-2026-11-13",
-      "updatedAt": "2026-11-16T02:36:46.113Z",
+      "summary": "Pincel parte A, B e C do suporte, troca de e-mail e aula aberta limitada. Lint, tsc, npm test 360/360 e build ok. Browser com banco nao executado (sem MySQL 3307). Relato em docs/harness/relatos/suporte-email-frontend-2026-12-02.md",
+      "updatedAt": "2026-12-03T03:22:44.867Z",
       "claims": []
     },
     "backend": {
       "phase": "concluido",
-      "summary": "Testes dos tetos por conta e limitadores, SEGURANCA.md e auditoria de rotas; relato backend-evolucao-2026-11-13",
-      "updatedAt": "2026-11-16T02:36:45.931Z",
+      "summary": "suporte e troca de e-mail: backend entregue; migração 010 não aplicada; integração na CI; achados de orçamento no relato",
+      "updatedAt": "2026-12-03T02:03:32.007Z",
       "claims": []
     },
     "qa": {

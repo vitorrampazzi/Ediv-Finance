@@ -8,9 +8,11 @@ export function AccountGate({
   description = "Crie sua conta gratuita para explorar o ranking completo, consultar a pesquisa das empresas e continuar as aulas sobre dividendos.",
   next,
   compact = false,
+  label = "Acesso com conta gratuita",
 }: {
   title?: string;
   description?: string;
+  label?: string;
   next?: string;
   compact?: boolean;
 }) {
@@ -20,7 +22,7 @@ export function AccountGate({
   return (
     <section
       className={`rounded-xl border border-evo-accent/25 bg-evo-accent/5 ${compact ? "p-4" : "p-5 sm:p-7"}`}
-      aria-label="Acesso com conta gratuita"
+      aria-label={label}
     >
       <div className="flex items-start gap-3">
         <span className="rounded-lg bg-evo-accent/10 p-2 text-evo-accent">

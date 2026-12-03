@@ -15,7 +15,7 @@ export const publicPages = {
       "Veja as empresas do Ranking de Ações da Escola do Dividendo, com Dividend Yield estimado, P/L projetado e margem de segurança. Pesquisa completa com conta gratuita.",
   },
   "/aprender": {
-    updated: "2026-11-24",
+    updated: "2026-12-02",
     title: "Aulas sobre dividendos | Escola do Dividendo",
     description:
       "Aulas em vídeo e texto sobre ações, dividendos, inflação, juros, análise fundamentalista e preço-teto, com a visão de longo prazo da Escola do Dividendo.",
@@ -39,10 +39,10 @@ export const publicPages = {
       "Saiba quais dados a Escola do Dividendo usa, como funcionam suas ferramentas e quais controles sua conta oferece.",
   },
   "/suporte": {
-    updated: "2026-11-03",
+    updated: "2026-12-02",
     title: "Dúvidas e suporte | Escola do Dividendo",
     description:
-      "Encontre respostas sobre pesquisas, dividendos, acesso à conta e ferramentas. Consulte a central de ajuda e converse com a equipe Escola do Dividendo.",
+      "Respostas sobre o ranking, a margem de segurança, as aulas, a conta e o atendimento da Escola do Dividendo.",
   },
   "/metodologia": {
     updated: "2026-10-18",

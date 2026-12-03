@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/authContext";
 import { apiRequest } from "../lib/api";
+import { requestEmailChange } from "../lib/emailChange";
 import { roleLabels } from "../lib/permissions";
 import { useTheme } from "../lib/theme";
 import { requestOnboardingReplay } from "../lib/onboarding";
@@ -98,6 +99,12 @@ export const Configuracoes = () => {
   const [nameNotice, setNameNotice] = useState("");
   const [nameBusy, setNameBusy] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [emailPassword, setEmailPassword] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [emailNotice, setEmailNotice] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
   // Foco aplicado depois do render que monta o controle de destino.
   const focusNext = useRef("");
   useEffect(() => {
@@ -105,6 +112,40 @@ export const Configuracoes = () => {
     document.getElementById(focusNext.current)?.focus();
     focusNext.current = "";
   });
+  // The new address is not kept anywhere: only the form state holds it.
+  const toggleEmail = (open: boolean) => {
+    setEmailOpen(open);
+    setEmailError("");
+    setEmailPassword("");
+    if (open) {
+      setEmailNotice("");
+      setNewEmail("");
+    }
+    focusNext.current = open ? "settings-new-email" : "settings-email-edit";
+  };
+  const sendEmailChange = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setEmailBusy(true);
+    setEmailError("");
+    try {
+      const { message } = await requestEmailChange(
+        newEmail.trim(),
+        emailPassword,
+      );
+      toggleEmail(false);
+      setEmailNotice(message);
+    } catch (reason) {
+      setEmailError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível enviar o link agora. Tente novamente.",
+      );
+      setEmailPassword("");
+      focusNext.current = "settings-email-password";
+    } finally {
+      setEmailBusy(false);
+    }
+  };
   const toggleName = (open: boolean) => {
     setEditingName(open);
     setNameError("");
@@ -289,16 +330,84 @@ export const Configuracoes = () => {
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-sm text-evo-textSec">
-          Para alterar o e-mail,{" "}
-          <Link
-            to="/app/conversas"
-            className="text-evo-accent underline underline-offset-4"
-          >
-            fale com a equipe
-          </Link>
-          .
-        </p>
+        <div className="mt-3 text-sm">
+          {emailOpen ? (
+            <form
+              onSubmit={sendEmailChange}
+              aria-labelledby="settings-email-title"
+              className="grid max-w-xl gap-4"
+            >
+              <h3 id="settings-email-title" className="font-semibold">
+                Alterar e-mail
+              </h3>
+              <p className="text-evo-textSec">
+                Enviamos um link de confirmação para o novo endereço. O e-mail
+                atual continua valendo até você abrir o link.
+              </p>
+              <div>
+                <label htmlFor="settings-new-email" className="block">
+                  Novo e-mail
+                </label>
+                <input
+                  id="settings-new-email"
+                  className="field mt-1"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                  readOnly={emailBusy}
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="settings-email-password" className="block">
+                  Senha atual
+                </label>
+                <PasswordInput
+                  id="settings-email-password"
+                  autoComplete="current-password"
+                  maxLength={128}
+                  required
+                  readOnly={emailBusy}
+                  value={emailPassword}
+                  onChange={(e) => setEmailPassword(e.target.value)}
+                  containerClassName="mt-1"
+                />
+              </div>
+              {emailError && (
+                <p role="alert" className="notice-error">
+                  {emailError}
+                </p>
+              )}
+              <div className={buttonRow}>
+                <button
+                  type="button"
+                  className="action-secondary"
+                  disabled={emailBusy}
+                  onClick={() => toggleEmail(false)}
+                >
+                  Cancelar
+                </button>
+                <button className="action" disabled={emailBusy}>
+                  {emailBusy ? "Enviando…" : "Enviar link de confirmação"}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              id="settings-email-edit"
+              type="button"
+              className="action-secondary"
+              onClick={() => toggleEmail(true)}
+            >
+              Alterar e-mail
+            </button>
+          )}
+          <p role="status" className="mt-3 text-evo-accent empty:hidden">
+            {emailNotice}
+          </p>
+        </div>
       </Section>
       <Section
         id="settings-security"

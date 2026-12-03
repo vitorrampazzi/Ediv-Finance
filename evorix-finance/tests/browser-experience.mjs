@@ -157,6 +157,107 @@ try {
     await publicPage.waitForURL("**/aprender");
     await expect(publicPage.locator("#public-mobile-menu")).toHaveCount(0);
   });
+  // E-mail change: the answers of /api/auth/email/* are simulated, so the real
+  // account is not changed. The field ids are used because the password
+  // field of the security form has the same label.
+  const emailChangeMessage =
+    "Se o novo endereço estiver disponível, ele recebe um link de confirmação em instantes. A troca só acontece depois do clique no link.";
+  let emailChangeReply = { status: 202, contentType: "application/json", body: JSON.stringify({ message: emailChangeMessage }) };
+  await page.route("**/api/auth/email/change", (route) =>
+    route.fulfill(emailChangeReply),
+  );
+  await check("Configurações: Alterar e-mail abre o formulário, senha errada mantém o formulário e sucesso fecha", async () => {
+    await page.goto(root + "/app/config");
+    await page.getByRole("button", { name: "Alterar e-mail", exact: true }).click();
+    await expect(page.locator("#settings-new-email")).toBeFocused();
+    emailChangeReply = { status: 401, contentType: "application/json", body: JSON.stringify({ error: "Senha atual incorreta." }) };
+    await page.locator("#settings-new-email").fill("novo.teste@example.com");
+    await page.locator("#settings-email-password").fill("senha-errada-123");
+    await page.getByRole("button", { name: "Enviar link de confirmação" }).click();
+    await expect(page.getByRole("alert")).toContainText("Senha atual incorreta.");
+    await expect(page.locator("#settings-new-email")).toHaveValue("novo.teste@example.com");
+    await expect(page.locator("#settings-email-password")).toHaveValue("");
+    emailChangeReply = { status: 202, contentType: "application/json", body: JSON.stringify({ message: emailChangeMessage }) };
+    await page.locator("#settings-email-password").fill("senha-certa-123");
+    await page.getByRole("button", { name: "Enviar link de confirmação" }).click();
+    await expect(page.getByText(emailChangeMessage, { exact: true })).toBeVisible();
+    await expect(page.locator("#settings-new-email")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Alterar e-mail", exact: true })).toBeVisible();
+  });
+  await page.unroute("**/api/auth/email/change");
+  const confirmReply = { status: 200, contentType: "application/json", body: JSON.stringify({ message: "E-mail alterado. Use o novo endereço para entrar." }) };
+  await page.route("**/api/auth/email/confirm", (route) => route.fulfill(confirmReply));
+  await check("Verificar: link de troca de e-mail confirma e limpa o hash; link vencido e e-mail em uso mostram a mensagem da API", async () => {
+    await page.goto(root + "/verificar?tipo=troca-email#abc");
+    await expect(page.getByText("E-mail alterado. Use o novo endereço para entrar.", { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/tipo=troca-email/);
+    await expect(page).not.toHaveURL(/#abc/);
+    // With a session in this browser, the way back goes to Settings.
+    await expect(page.getByRole("link", { name: "Voltar para Configurações" })).toBeVisible();
+    // Replace the 200 handler (no stacking). about:blank forces a real load,
+    // because a hash-only change would not run the confirmation again.
+    await page.unroute("**/api/auth/email/confirm");
+    await page.route("**/api/auth/email/confirm", (route) =>
+      route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "O link expirou ou já foi usado. Peça a troca de novo em Configurações." }) }),
+    );
+    await page.goto("about:blank");
+    await page.goto(root + "/verificar?tipo=troca-email#def");
+    await expect(page.getByText("O link expirou ou já foi usado. Peça a troca de novo em Configurações.", { exact: true })).toBeVisible();
+    await page.unroute("**/api/auth/email/confirm");
+    await page.route("**/api/auth/email/confirm", (route) =>
+      route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "Esse e-mail passou a ser usado por outra conta. Peça a troca com outro endereço." }) }),
+    );
+    await page.goto("about:blank");
+    await page.goto(root + "/verificar?tipo=troca-email#ghi");
+    await expect(page.getByText("Esse e-mail passou a ser usado por outra conta. Peça a troca com outro endereço.", { exact: true })).toBeVisible();
+    await page.unroute("**/api/auth/email/confirm");
+    // Without "tipo", the account verification endpoint is still the one called.
+    await page.route("**/api/auth/verify-email", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ message: "E-mail confirmado." }) }),
+    );
+    await page.goto("about:blank");
+    const [verifyRequest] = await Promise.all([
+      page.waitForRequest("**/api/auth/verify-email"),
+      page.goto(root + "/verificar#jkl"),
+    ]);
+    assert.equal(verifyRequest.method(), "POST");
+    await page.unroute("**/api/auth/verify-email");
+  });
+  await page.unroute("**/api/auth/email/confirm");
+  await check("Visitante em /suporte: sem mailto nem contato com a equipe, com a frase da conta", async () => {
+    await publicPage.goto(root + "/suporte");
+    await expect(publicPage.locator('a[href^="mailto:"]')).toHaveCount(0);
+    for (const name of ["Perguntar à equipe", "Falar com a equipe", "Abrir minhas conversas"]) {
+      await expect(publicPage.locator("a,button").filter({ hasText: name })).toHaveCount(0);
+    }
+    await expect(
+      publicPage.getByText("O atendimento com a equipe é exclusivo para quem tem conta.", { exact: true }),
+    ).toBeVisible();
+  });
+  await check("Membro em /suporte vê Abrir minhas conversas e Perguntar à equipe", async () => {
+    // The hash opens this answer (its details are closed otherwise), so the
+    // hash itself is part of the check.
+    await page.goto(root + "/suporte#duvida-falar-equipe");
+    await expect(page.locator("#duvida-falar-equipe")).toHaveAttribute("open", "");
+    await expect(
+      page.locator("#duvida-falar-equipe").locator("a,button").filter({ hasText: "Perguntar à equipe" }).first(),
+    ).toBeVisible();
+    await expect(page.locator("a,button").filter({ hasText: "Abrir minhas conversas" }).first()).toBeVisible();
+  });
+  await check("Membro vê a aula acoes completa, sem o bloco limitado", async () => {
+    await page.goto(root + "/app/aprender#acoes");
+    const sala = page.locator("#sala-de-aula");
+    await expect(sala).toContainText(openLesson.text);
+    for (const section of openLesson.sections)
+      await expect(sala).toContainText(section.title);
+    assert.ok(openLesson.takeaways?.length, "a aula acoes precisa ter pontos principais");
+    for (const takeaway of openLesson.takeaways)
+      await expect(sala).toContainText(takeaway);
+    assert.ok(openLesson.sources?.length, "a aula acoes precisa ter fontes");
+    for (const source of openLesson.sources)
+      await expect(sala).toContainText(source.title);
+    await expect(page.locator(".learning-locked")).toHaveCount(0);
+  });
   await check(
     "Visitante lê a aula aberta e o catálogo bloqueado, sem testes públicos",
     async () => {
@@ -174,6 +275,25 @@ try {
       ).toHaveCount(0);
       const guestLearning = await publicPage.request.get(root + "/api/learning");
       assert.doesNotMatch(await guestLearning.text(), /videoEmbedUrl/);
+      // Limited open lesson: opening, first section and the blurred block only.
+      const sala = publicPage.locator("#sala-de-aula");
+      await expect(sala).toContainText(openLesson.sections[0].title);
+      for (const section of openLesson.sections.slice(1))
+        await expect(sala).not.toContainText(section.title);
+      for (const takeaway of openLesson.takeaways ?? [])
+        await expect(sala).not.toContainText(takeaway);
+      for (const source of openLesson.sources ?? [])
+        await expect(sala).not.toContainText(source.title);
+      const blurredLines = sala.locator(".learning-locked-lines");
+      await expect(blurredLines).toHaveCount(1);
+      await expect(blurredLines).toHaveAttribute("aria-hidden", "true");
+      assert.equal((await blurredLines.textContent()).trim(), "");
+      // Two gates show these links (video and limited text); either one counts.
+      await expect(sala.getByRole("link", { name: "Criar conta grátis" }).first()).toBeVisible();
+      await expect(sala.getByRole("link", { name: "Já tenho conta" }).first()).toBeVisible();
+      const salaHtml = await sala.innerHTML();
+      assert.doesNotMatch(salaHtml, /takeaways|sources/);
+      assert.doesNotMatch(await guestLearning.text(), /"takeaways"|"sources"/);
       await publicPage.locator('[data-playlist-item="corretora"]').click();
       await expect(publicPage.locator("#sala-de-aula")).toContainText(
         /conta gratuita|criar conta/i,
