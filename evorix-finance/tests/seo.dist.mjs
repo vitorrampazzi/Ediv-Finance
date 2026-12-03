@@ -215,3 +215,12 @@ test("o site publicado não carrega nenhum id de vídeo das aulas", () => {
       assert.ok(!text.includes(id), `${file} traz o id de um vídeo`);
   }
 });
+
+// The public support page must not offer a contact channel to visitors: no
+// mailto link and no "Falar com a equipe" or "Perguntar à equipe" text.
+test("/suporte pré-renderizado não tem contato com a equipe para visitantes", () => {
+  const html = read("suporte/index.html");
+  assert.doesNotMatch(html, /mailto:/i);
+  assert.doesNotMatch(html, /Falar com a equipe/i);
+  assert.doesNotMatch(html, /Perguntar à equipe/i);
+});

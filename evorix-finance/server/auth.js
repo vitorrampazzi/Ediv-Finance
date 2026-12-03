@@ -13,7 +13,7 @@ import {
 import { pool } from "./database.js";
 import { MysqlLimitStore, sharedCache } from "./limit-store.js";
 import { withPasswordWork } from "./password-work.js";
-import { passwordPolicyHint } from "../password-policy.mjs";
+import { passwordPolicyHint, passwordMaxLength } from "../password-policy.mjs";
 import { retiredPageDestination } from "../site-pages.mjs";
 import {
   registerSchema,
@@ -22,7 +22,20 @@ import {
   resetPasswordSchema,
   changePasswordSchema,
 } from "./password-schema.js";
-import { smtp, accountEmail, registrationAvailability } from "./mail.js";
+import {
+  smtp,
+  accountEmail,
+  registrationAvailability,
+  emailDeliveryAvailable,
+  emailChangeNotice,
+  maskEmailAddress,
+} from "./mail.js";
+import {
+  emailCooldown,
+  emailRecipientLimiter,
+  emailBurstBudget,
+  emailDailyBudget,
+} from "./security-limits.js";
 import { emailGreeting } from "./mail-greeting.js";
 import {
   permissionsForRole,
@@ -836,6 +849,262 @@ router.post(
   },
 );
 
+// Troca de e-mail: o novo endereço recebe um link e a troca só acontece ao abri-lo.
+const EMAIL_CHANGE_MESSAGE =
+  "Se o novo endereço estiver disponível, ele recebe um link de confirmação em instantes. A troca só acontece depois do clique no link.";
+const EMAIL_CHANGE_EXPIRED =
+  "O link expirou ou já foi usado. Peça a troca de novo em Configurações.";
+const newEmailSchema = z
+  .string()
+  .trim()
+  .email()
+  .max(254)
+  .transform((value) => value.toLowerCase());
+const emailChangeBodySchema = z
+  .object({
+    newEmail: z.string().max(1000),
+    currentPassword: z.string().min(1).max(passwordMaxLength),
+  })
+  .strict();
+const emailChangeConfirmSchema = z
+  .object({ token: verificationSchema.shape.token })
+  .strict();
+const emailChangeIpLimiter = recoveryLimiter("email-change");
+const emailChangeAccountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  store: new MysqlLimitStore("email-change-account"),
+  keyGenerator: (req) => req.authenticatedUser.id,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    error: "Aguarde alguns minutos antes de solicitar outro link.",
+  },
+});
+const emailChangeConfirmLimiter = verificationLimiter("email-change-confirm");
+
+function emailChangeUrl(token) {
+  const url = new URL("/verificar", config.appBaseUrl);
+  url.searchParams.set("tipo", "troca-email");
+  url.hash = token;
+  return url.toString();
+}
+
+// Each message is sent on its own. A failed send is logged and the answer stays the same.
+async function deliverEmailChange({ user, newEmail, token }) {
+  if (!smtp)
+    return { developmentUrl: token ? emailChangeUrl(token) : undefined };
+  // Os dois envios saem em paralelo: o tempo da resposta fica parecido com e sem conta
+  // no novo endereço. Cada falha vira um log só com o código do erro.
+  const send = (message) => Promise.resolve().then(() => smtp.sendMail(message));
+  const sends = [];
+  if (token) {
+    const link = emailChangeUrl(token);
+    sends.push(
+      send({
+        from: config.mailFrom,
+        to: newEmail,
+        subject: "Confirme seu novo e-mail na Escola do Dividendo",
+        text: `${emailGreeting(user.name)}\n\nRecebemos um pedido para usar este endereço na sua conta da Escola do Dividendo. A troca só acontece depois que você abrir o link.\n\nO link vale por 30 minutos:\n${link}\n\nSe você não fez este pedido, ignore esta mensagem.`,
+        html: accountEmail({
+          heading: "Confirme seu novo e-mail",
+          introduction: `${emailGreeting(user.name)} Recebemos um pedido para usar este endereço na sua conta da Escola do Dividendo. A troca só acontece depois que você abrir o link.`,
+          link,
+          action: "Confirmar novo e-mail",
+        }),
+      }),
+    );
+  }
+  const notice = emailChangeNotice({
+    greeting: emailGreeting(user.name),
+    maskedAddress: maskEmailAddress(newEmail),
+    reviewUrl: new URL("/app/config", config.appBaseUrl).toString(),
+  });
+  sends.push(send({ from: config.mailFrom, to: user.email, ...notice }));
+  const results = await Promise.allSettled(sends);
+  for (const result of results)
+    if (result.status === "rejected")
+      console.error(
+        "Email change delivery failed:",
+        result.reason?.code || "mail transport error",
+      );
+  return {};
+}
+
+// Ordem da rota: IP, sessão, conta, validação, orçamento de e-mail, envio.
+// O orçamento de e-mail só é gasto depois que o pedido passou pelas checagens.
+async function validateEmailChange(req, res, next) {
+  if (!emailDeliveryAvailable())
+    return res.status(503).json({
+      error:
+        "A troca de e-mail está indisponível no momento. Tente novamente mais tarde.",
+    });
+  const newEmail = newEmailSchema.safeParse(req.body?.newEmail);
+  if (!newEmail.success)
+    return res.status(400).json({ error: "Informe um e-mail válido." });
+  const parsed = emailChangeBodySchema.safeParse(req.body);
+  if (!parsed.success)
+    return res.status(400).json({
+      error: "Confira os dados informados e tente novamente.",
+    });
+  const user = req.authenticatedUser;
+  if (newEmail.data === user.email.toLowerCase())
+    return res
+      .status(400)
+      .json({ error: "Esse já é o e-mail da sua conta." });
+  // A senha é conferida antes de consultar se o endereço existe.
+  const [users] = await pool.execute(
+    "SELECT password_hash FROM users WHERE id = ? LIMIT 1",
+    [user.id],
+  );
+  if (
+    !users[0] ||
+    !(await withPasswordWork(() =>
+      argon2.verify(users[0].password_hash, parsed.data.currentPassword),
+    ))
+  ) {
+    return res.status(401).json({ error: "Senha atual incorreta." });
+  }
+  // Chave dos limitadores de e-mail (cooldown, destinatário, orçamento).
+  req.securityEmail = newEmail.data;
+  return next();
+}
+
+async function issueEmailChange(req, res) {
+  const user = req.authenticatedUser;
+  const newEmail = req.securityEmail;
+  const token = makeOpaqueToken();
+  let issued = false;
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute("SELECT id FROM users WHERE id = ? FOR UPDATE", [
+      user.id,
+    ]);
+    // A newer request replaces the pending ones, even when it cannot be sent.
+    await connection.execute(
+      "DELETE FROM email_change_tokens WHERE user_id = ? AND consumed_at IS NULL",
+      [user.id],
+    );
+    const [taken] = await connection.execute(
+      "SELECT id FROM users WHERE email = ? LIMIT 1",
+      [newEmail],
+    );
+    if (!taken[0]) {
+      await connection.execute(
+        `INSERT INTO email_change_tokens (id, user_id, new_email, token_hash, expires_at)
+         VALUES (?, ?, ?, ?, DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 30 MINUTE))`,
+        [randomUUID(), user.id, newEmail, digest(token)],
+      );
+      issued = true;
+    }
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+
+  const delivery = await deliverEmailChange({
+    user,
+    newEmail,
+    token: issued ? token : null,
+  });
+  return res.status(202).json({
+    message: EMAIL_CHANGE_MESSAGE,
+    ...(delivery.developmentUrl
+      ? { verificationUrl: delivery.developmentUrl }
+      : {}),
+  });
+}
+
+router.post(
+  "/email/change",
+  emailChangeIpLimiter,
+  requireAuthenticatedUser,
+  emailChangeAccountLimiter,
+  validateEmailChange,
+  emailCooldown,
+  emailRecipientLimiter,
+  emailBurstBudget,
+  emailDailyBudget,
+  issueEmailChange,
+);
+
+router.post("/email/confirm", emailChangeConfirmLimiter, async (req, res) => {
+  const parsed = parseBody(emailChangeConfirmSchema, req.body);
+  if (parsed.error) return res.status(400).json(parsed);
+
+  const tokenHash = digest(parsed.data.token);
+  const [candidates] = await pool.execute(
+    `SELECT user_id FROM email_change_tokens
+     WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > UTC_TIMESTAMP(3)
+     LIMIT 1`,
+    [tokenHash],
+  );
+  if (!candidates[0])
+    return res.status(400).json({ error: EMAIL_CHANGE_EXPIRED });
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute("SELECT id FROM users WHERE id = ? FOR UPDATE", [
+      candidates[0].user_id,
+    ]);
+    const [rows] = await connection.execute(
+      `SELECT id, user_id, new_email FROM email_change_tokens
+       WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > UTC_TIMESTAMP(3)
+       LIMIT 1 FOR UPDATE`,
+      [tokenHash],
+    );
+    if (!rows[0]) {
+      await connection.rollback();
+      return res.status(400).json({ error: EMAIL_CHANGE_EXPIRED });
+    }
+    try {
+      await connection.execute(
+        "UPDATE users SET email = ?, email_verified_at = UTC_TIMESTAMP(3) WHERE id = ?",
+        [rows[0].new_email, rows[0].user_id],
+      );
+    } catch (error) {
+      if (error.code === "ER_DUP_ENTRY") {
+        // O rollback desfaz tudo: o token continua sem uso e a conta mantém o endereço antigo.
+        await connection.rollback();
+        return res.status(409).json({
+          error:
+            "Esse e-mail passou a ser usado por outra conta. Peça a troca com outro endereço.",
+        });
+      }
+      throw error;
+    }
+    await connection.execute(
+      "UPDATE email_change_tokens SET consumed_at = UTC_TIMESTAMP(3) WHERE id = ?",
+      [rows[0].id],
+    );
+    await connection.execute(
+      "DELETE FROM email_change_tokens WHERE user_id = ? AND id <> ?",
+      [rows[0].user_id, rows[0].id],
+    );
+    await connection.execute(
+      "DELETE FROM email_verification_tokens WHERE user_id = ?",
+      [rows[0].user_id],
+    );
+    await connection.execute(
+      "DELETE FROM password_reset_tokens WHERE user_id = ?",
+      [rows[0].user_id],
+    );
+    await connection.commit();
+    return res.status(200).json({
+      message: "E-mail alterado. Use o novo endereço para entrar.",
+    });
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+});
+
 router.post(
   "/sessions/revoke",
   revokeLimiter,
@@ -895,6 +1164,10 @@ router.get("/export", requireAuthenticatedUser, async (req, res) => {
     [
       "messages",
       "SELECT m.thread_id, m.is_staff, m.body, m.created_at FROM support_messages m JOIN support_threads t ON t.id = m.thread_id WHERE t.user_id = ? ORDER BY m.created_at, m.id",
+    ],
+    [
+      "emailChangeRequests",
+      "SELECT new_email, created_at, expires_at, consumed_at FROM email_change_tokens WHERE user_id = ? ORDER BY created_at",
     ],
   ];
   const data = {

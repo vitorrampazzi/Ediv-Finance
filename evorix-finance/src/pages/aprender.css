@@ -15,3 +15,29 @@
     height: 4rem;
   }
 }
+
+/* Aula aberta para visitante: barras de enfeite borradas, sem texto por baixo. */
+.learning-locked {
+  position: relative;
+  margin-top: 1.5rem;
+}
+
+.learning-locked-lines {
+  display: grid;
+  gap: 0.6rem;
+  filter: blur(3px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  user-select: none;
+}
+
+.learning-locked-lines i {
+  display: block;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--ediv-line);
+}
+
+.learning-locked-lines i:nth-child(2n) {
+  width: 78%;
+}

@@ -59,7 +59,8 @@ export function Metodologia() {
       "Categoria e registro",
       [info?.category, info?.registration].filter(Boolean).join(" · "),
     ],
-    ["Contato público", info?.email],
+    // Only signed-in visitors see the public contact address.
+    ["Contato público", user ? info?.email : null],
     ["Horário de atendimento", info?.hours],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 
@@ -178,7 +179,7 @@ export function Metodologia() {
             .
           </p>
         )}
-        {info?.email && (
+        {user && info?.email && (
           <a
             className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm text-evo-accent underline"
             href={"mailto:" + info.email}

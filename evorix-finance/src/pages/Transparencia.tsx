@@ -9,7 +9,6 @@ import { openPrivacyPreferences } from "../lib/analytics";
 export function Suporte() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { info, loading, error } = useSupportInformation();
   const contact = (topic?: string) => {
     const destination =
       "/app/conversas" + (topic ? "?topic=" + encodeURIComponent(topic) : "");
@@ -20,119 +19,144 @@ export function Suporte() {
       <header className="pb-7">
         <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-evo-accent">
           <Headphones size={16} aria-hidden="true" />
-          Central de ajuda · Escola do Dividendo
+          Central de ajuda
         </p>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
           Dúvidas e suporte
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-evo-textSec">
-          Encontre respostas e converse com a equipe.
+          Respostas sobre o ranking, a margem de segurança, as aulas e a sua
+          conta.
         </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button className="action" type="button" onClick={() => contact()}>
-            <MessageCircle size={16} aria-hidden="true" />
-            {user ? "Abrir minhas conversas" : "Entrar e falar com a equipe"}
-          </button>
-          <Link to="/recuperar-senha" className="action-secondary">
-            Preciso recuperar meu acesso
-          </Link>
-        </div>
-      </header>
-      <SupportHelpCenter publicView={!user} onContact={contact} />
-      <section
-        aria-labelledby="contact-information-title"
-        className="space-y-5 pt-7"
-      >
-        <h2 id="contact-information-title" className="text-xl font-semibold">
-          Como falar com a Escola do Dividendo
-        </h2>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          <div className="min-w-0 border-l-2 border-evo-border pl-5">
-            <h3 className="inline-flex items-center gap-2 text-sm font-semibold">
-              <MessageCircle
-                size={17}
-                className="text-evo-accent"
-                aria-hidden="true"
-              />
-              Conversas da sua conta
-            </h3>
-            <p className="mt-3 text-sm leading-relaxed text-evo-textSec">
-              Suas mensagens ficam registradas em um atendimento privado. Você
-              pode continuar o assunto e consultar as respostas quando precisar.
-            </p>
-            <button
-              type="button"
-              onClick={() => contact()}
-              className="mt-3 min-h-11 text-sm text-evo-accent underline underline-offset-4"
-            >
-              {user ? "Acompanhar atendimento" : "Entrar para acompanhar"}
+        {user && (
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button className="action" type="button" onClick={() => contact()}>
+              <MessageCircle size={16} aria-hidden="true" />
+              Abrir minhas conversas
             </button>
           </div>
-          <div className="min-w-0 border-l-2 border-evo-border pl-5">
-            <h3 className="inline-flex items-center gap-2 text-sm font-semibold">
-              <Clock3
-                size={17}
-                className="text-evo-accent"
-                aria-hidden="true"
-              />
-              Disponibilidade de resposta
-            </h3>
-            <p className="mt-3 text-sm leading-relaxed text-evo-textSec">
-              {info?.hours ||
-                "Envie suas perguntas a qualquer hora. As respostas seguem a disponibilidade da equipe; o horário de atendimento ainda será informado."}
-            </p>
+        )}
+      </header>
+      <SupportHelpCenter
+        publicView={!user}
+        onContact={user ? contact : undefined}
+      />
+      {user ? (
+        <ContactInformation onContact={contact} />
+      ) : (
+        <section className="rounded-xl border border-evo-border bg-evo-bgSec/40 p-6 sm:p-8">
+          <p className="text-sm leading-relaxed text-evo-textSec">
+            O atendimento com a equipe é exclusivo para quem tem conta.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link className="action" to={authLink("cadastro", "/app/conversas")}>
+              Criar conta grátis
+            </Link>
+            <Link
+              className="action-secondary"
+              to={authLink("entrar", "/app/conversas")}
+            >
+              Entrar
+            </Link>
           </div>
-          {info?.email && (
-            <div className="min-w-0 border-l-2 border-evo-border pl-5">
-              <h3 className="inline-flex items-center gap-2 text-sm font-semibold">
-                <Mail
-                  size={17}
-                  className="text-evo-accent"
-                  aria-hidden="true"
-                />
-                Contato público
-              </h3>
-              <a
-                className="mt-3 inline-flex min-h-11 break-all text-sm text-evo-accent underline"
-                href={"mailto:" + info.email}
-              >
-                {info.email}
-              </a>
-            </div>
-          )}
-          {info?.professionalName && (
-            <div className="min-w-0 border-l-2 border-evo-border pl-5">
-              <h3 className="text-sm font-semibold">
-                Responsável pelo atendimento
-              </h3>
-              <p className="mt-3 break-words text-sm">
-                {info.professionalName}
-              </p>
-              {info.category && (
-                <p className="mt-1 text-xs text-evo-textSec">{info.category}</p>
-              )}
-              {info.registration && (
-                <p className="mt-1 text-xs text-evo-textSec">
-                  Registro: {info.registration}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-        {loading && (
-          <p role="status" className="text-xs text-evo-textSec">
-            Carregando informações de contato…
-          </p>
-        )}
-        {error && (
-          <p role="status" className="notice-error">
-            {error} As respostas rápidas continuam disponíveis acima.
-          </p>
-        )}
-      </section>
+        </section>
+      )}
     </section>
   );
 }
+
+// Only for signed-in members: the visitor page does not fetch support contact data.
+function ContactInformation({
+  onContact,
+}: {
+  onContact: (topic?: string) => void;
+}) {
+  const { info, loading, error } = useSupportInformation();
+  return (
+    <section
+      aria-labelledby="contact-information-title"
+      className="space-y-5 pt-7"
+    >
+      <h2 id="contact-information-title" className="text-xl font-semibold">
+        Como falar com a Escola do Dividendo
+      </h2>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="min-w-0 rounded-xl border border-evo-border bg-evo-bgSec/40 p-5">
+          <h3 className="inline-flex items-center gap-2 text-sm font-semibold">
+            <MessageCircle
+              size={17}
+              className="text-evo-accent"
+              aria-hidden="true"
+            />
+            Conversas da sua conta
+          </h3>
+          <p className="mt-3 text-sm leading-relaxed text-evo-textSec">
+            Suas mensagens ficam registradas em um atendimento privado. Você
+            pode continuar o assunto e consultar as respostas quando precisar.
+          </p>
+          <button
+            type="button"
+            onClick={() => onContact()}
+            className="mt-3 min-h-11 text-sm text-evo-accent underline underline-offset-4"
+          >
+            Acompanhar atendimento
+          </button>
+        </div>
+        <div className="min-w-0 rounded-xl border border-evo-border bg-evo-bgSec/40 p-5">
+          <h3 className="inline-flex items-center gap-2 text-sm font-semibold">
+            <Clock3 size={17} className="text-evo-accent" aria-hidden="true" />
+            Disponibilidade de resposta
+          </h3>
+          <p className="mt-3 text-sm leading-relaxed text-evo-textSec">
+            {info?.hours ||
+              "Envie suas perguntas a qualquer hora. As respostas seguem a disponibilidade da equipe; o horário de atendimento ainda será informado."}
+          </p>
+        </div>
+        {info?.email && (
+          <div className="min-w-0 rounded-xl border border-evo-border bg-evo-bgSec/40 p-5">
+            <h3 className="inline-flex items-center gap-2 text-sm font-semibold">
+              <Mail size={17} className="text-evo-accent" aria-hidden="true" />
+              Contato público
+            </h3>
+            <a
+              className="mt-3 inline-flex min-h-11 break-all text-sm text-evo-accent underline"
+              href={"mailto:" + info.email}
+            >
+              {info.email}
+            </a>
+          </div>
+        )}
+        {info?.professionalName && (
+          <div className="min-w-0 rounded-xl border border-evo-border bg-evo-bgSec/40 p-5">
+            <h3 className="text-sm font-semibold">
+              Responsável pelo atendimento
+            </h3>
+            <p className="mt-3 break-words text-sm">{info.professionalName}</p>
+            {info.category && (
+              <p className="mt-1 text-xs text-evo-textSec">{info.category}</p>
+            )}
+            {info.registration && (
+              <p className="mt-1 text-xs text-evo-textSec">
+                Registro: {info.registration}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      {loading && (
+        <p role="status" className="text-xs text-evo-textSec">
+          Carregando informações de contato…
+        </p>
+      )}
+      {error && (
+        <p role="status" className="notice-error">
+          {error} As respostas rápidas continuam disponíveis acima.
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function Privacidade() {
   return (
     <section className="mx-auto max-w-4xl space-y-8 px-5 py-12">

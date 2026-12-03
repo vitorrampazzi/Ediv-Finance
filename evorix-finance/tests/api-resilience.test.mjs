@@ -159,7 +159,7 @@ test("API sem banco alcançável: 503 honesto, limites por IP antes de contas e 
     }
     if (text.startsWith("SELECT hits, expires_at FROM request_limits"))
       return [[{ hits: counters.get(params[0]), expires_at: "2099-01-01 00:00:00.000" }]];
-    if (/^DELETE FROM (user_sessions|email_verification_tokens) WHERE expires_at/.test(text))
+    if (/^DELETE FROM (user_sessions|email_verification_tokens|email_change_tokens) WHERE expires_at/.test(text))
       return [{ affectedRows: 0 }];
     if (text === "SELECT 1") {
       if (state.mode === "busy") throw coded("ER_CON_COUNT_ERROR");

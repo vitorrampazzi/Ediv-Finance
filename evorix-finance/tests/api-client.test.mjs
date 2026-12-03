@@ -3,6 +3,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { apiRequest, sessionRequest, ApiError } from "../src/lib/api.ts";
+import {
+  confirmEmailChange,
+  requestEmailChange,
+} from "../src/lib/emailChange.ts";
 
 // Replaces fetch and AbortSignal.timeout with fakes that record their arguments.
 // Restores the originals when each test ends.
@@ -256,6 +260,92 @@ test("init.cache do chamador não sobrescreve o no-store de sessionRequest", asy
     async ({ calls }) => {
       await sessionRequest("/api/auth/me", { cache: "force-cache" });
       assert.equal(calls[0].init.cache, "no-store");
+    },
+  );
+});
+
+test("troca de e-mail: pede o link com novo e-mail e senha atual, e devolve a mensagem do servidor", async () => {
+  await withFakes(
+    () =>
+      json(
+        {
+          message:
+            "Se o novo endereço estiver disponível, ele recebe um link de confirmação em instantes. A troca só acontece depois do clique no link.",
+          verificationUrl: "https://example.test/nao-mostrar",
+        },
+        202,
+      ),
+    async ({ calls }) => {
+      const result = await requestEmailChange("novo@exemplo.com", "senha-atual-123");
+      assert.equal(calls[0].url, "/api/auth/email/change");
+      assert.equal(calls[0].init.method, "POST");
+      assert.deepEqual(JSON.parse(calls[0].init.body), {
+        newEmail: "novo@exemplo.com",
+        currentPassword: "senha-atual-123",
+      });
+      assert.match(result.message, /só acontece depois do clique no link/);
+    },
+  );
+});
+
+test("troca de e-mail: senha errada (401) e e-mail em uso (409) repassam a mensagem do servidor", async () => {
+  await withFakes(
+    () => json({ error: "Senha atual incorreta." }, 401),
+    async () => {
+      await assert.rejects(
+        requestEmailChange("novo@exemplo.com", "errada"),
+        (error) =>
+          error instanceof ApiError &&
+          error.status === 401 &&
+          error.message === "Senha atual incorreta.",
+      );
+    },
+  );
+  await withFakes(
+    () =>
+      json(
+        { error: "Esse e-mail passou a ser usado por outra conta. Peça a troca com outro endereço." },
+        409,
+      ),
+    async ({ calls }) => {
+      await assert.rejects(
+        confirmEmailChange("token-de-teste"),
+        (error) =>
+          error instanceof ApiError &&
+          error.status === 409 &&
+          error.message ===
+            "Esse e-mail passou a ser usado por outra conta. Peça a troca com outro endereço.",
+      );
+      assert.equal(calls[0].url, "/api/auth/email/confirm");
+      assert.equal(calls[0].init.method, "POST");
+      assert.deepEqual(JSON.parse(calls[0].init.body), { token: "token-de-teste" });
+    },
+  );
+});
+
+test("troca de e-mail: confirmação devolve a mensagem de sucesso e repassa o 503 do envio", async () => {
+  await withFakes(
+    () => json({ message: "E-mail alterado. Use o novo endereço para entrar." }),
+    async () => {
+      const result = await confirmEmailChange("token-ok");
+      assert.equal(result.message, "E-mail alterado. Use o novo endereço para entrar.");
+    },
+  );
+  await withFakes(
+    () =>
+      json(
+        { error: "A troca de e-mail está indisponível no momento. Tente novamente mais tarde." },
+        503,
+      ),
+    async () => {
+      await assert.rejects(
+        requestEmailChange("novo@exemplo.com", "senha-atual-123"),
+        (error) =>
+          error instanceof ApiError &&
+          error.status === 503 &&
+          error.message ===
+            "A troca de e-mail está indisponível no momento. Tente novamente mais tarde.",
+      );
     },
   );
 });
