@@ -11,7 +11,7 @@
     "interface": {
       "phase": "concluido",
       "summary": "Pincel parte A, B e C do suporte, troca de e-mail e aula aberta limitada. Lint, tsc, npm test 360/360 e build ok. Browser com banco nao executado (sem MySQL 3307). Relato em docs/harness/relatos/suporte-email-frontend-2026-12-02.md",
-      "updatedAt": "2026-12-03T02:47:54.139Z",
+      "updatedAt": "2026-12-03T03:22:44.867Z",
       "claims": []
     },
     "backend": {

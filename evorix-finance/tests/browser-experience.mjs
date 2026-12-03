@@ -194,15 +194,20 @@ try {
     await expect(page).not.toHaveURL(/#abc/);
     // With a session in this browser, the way back goes to Settings.
     await expect(page.getByRole("link", { name: "Voltar para Configurações" })).toBeVisible();
+    // Replace the 200 handler (no stacking). about:blank forces a real load,
+    // because a hash-only change would not run the confirmation again.
+    await page.unroute("**/api/auth/email/confirm");
     await page.route("**/api/auth/email/confirm", (route) =>
       route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "O link expirou ou já foi usado. Peça a troca de novo em Configurações." }) }),
     );
+    await page.goto("about:blank");
     await page.goto(root + "/verificar?tipo=troca-email#def");
     await expect(page.getByText("O link expirou ou já foi usado. Peça a troca de novo em Configurações.", { exact: true })).toBeVisible();
     await page.unroute("**/api/auth/email/confirm");
     await page.route("**/api/auth/email/confirm", (route) =>
       route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "Esse e-mail passou a ser usado por outra conta. Peça a troca com outro endereço." }) }),
     );
+    await page.goto("about:blank");
     await page.goto(root + "/verificar?tipo=troca-email#ghi");
     await expect(page.getByText("Esse e-mail passou a ser usado por outra conta. Peça a troca com outro endereço.", { exact: true })).toBeVisible();
     await page.unroute("**/api/auth/email/confirm");
@@ -210,6 +215,7 @@ try {
     await page.route("**/api/auth/verify-email", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ message: "E-mail confirmado." }) }),
     );
+    await page.goto("about:blank");
     const [verifyRequest] = await Promise.all([
       page.waitForRequest("**/api/auth/verify-email"),
       page.goto(root + "/verificar#jkl"),
@@ -229,9 +235,14 @@ try {
     ).toBeVisible();
   });
   await check("Membro em /suporte vê Abrir minhas conversas e Perguntar à equipe", async () => {
-    await page.goto(root + "/suporte");
+    // The hash opens this answer (its details are closed otherwise), so the
+    // hash itself is part of the check.
+    await page.goto(root + "/suporte#duvida-falar-equipe");
+    await expect(page.locator("#duvida-falar-equipe")).toHaveAttribute("open", "");
+    await expect(
+      page.locator("#duvida-falar-equipe").locator("a,button").filter({ hasText: "Perguntar à equipe" }).first(),
+    ).toBeVisible();
     await expect(page.locator("a,button").filter({ hasText: "Abrir minhas conversas" }).first()).toBeVisible();
-    await expect(page.locator("a,button").filter({ hasText: "Perguntar à equipe" }).first()).toBeVisible();
   });
   await check("Membro vê a aula acoes completa, sem o bloco limitado", async () => {
     await page.goto(root + "/app/aprender#acoes");
