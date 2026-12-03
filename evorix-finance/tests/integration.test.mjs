@@ -1092,47 +1092,51 @@ try {
     };
 
     await t.test("troca de e-mail: visitante 401 e senha errada não criam pedido", async () => {
+      const u = await clone("Conta visitante", "visitante-troca@ediv.test");
       assert.equal((await change(null, "sem-sessao@ediv.test")).status, 401);
       // O 401 não gastou o orçamento: o mesmo endereço, logado, ainda passa.
-      const logged = await change(a, "sem-sessao@ediv.test");
+      const logged = await change(u, "sem-sessao@ediv.test");
       assert.equal(logged.status, 202);
-      assert.equal(await pendingCount(a.id), 1);
+      assert.equal(await pendingCount(u.id), 1);
       await fixture.clearLimits();
-      const wrong = await change(a, "senha-errada@ediv.test", "Senha-errada-2026!");
+      const wrong = await change(u, "senha-errada@ediv.test", "Senha-errada-2026!");
       assert.equal(wrong.status, 401);
       assert.equal(wrong.body.error, "Senha atual incorreta.");
       // Senha errada responde antes da transação: o pedido pendente continua o mesmo.
-      assert.equal(await pendingCount(a.id), 1, "senha errada não mexe no pedido");
+      assert.equal(await pendingCount(u.id), 1, "senha errada não mexe no pedido");
     });
 
     await t.test("troca de e-mail: senha errada não gasta o cooldown do novo endereço", async () => {
-      const wrong = await change(a, "cooldown-senha@ediv.test", "Senha-errada-2026!");
+      const u = await clone("Conta cooldown", "cooldown-troca@ediv.test");
+      const wrong = await change(u, "cooldown-senha@ediv.test", "Senha-errada-2026!");
       assert.equal(wrong.status, 401);
       assert.equal(await cooldownHits("cooldown-senha@ediv.test"), 0, "401 não gasta cooldown");
       // Corrigir a senha logo depois não pode cair em 429.
-      const right = await change(a, "cooldown-senha@ediv.test");
+      const right = await change(u, "cooldown-senha@ediv.test");
       assert.equal(right.status, 202);
       assert.equal(await cooldownHits("cooldown-senha@ediv.test"), 1, "pedido válido gasta cooldown");
     });
 
     await t.test("troca de e-mail: validação do corpo e mesmo endereço", async () => {
-      const same = await change(a, a.email.toUpperCase());
+      const u = await clone("Conta validação", "validacao-troca@ediv.test");
+      const same = await change(u, u.email.toUpperCase());
       assert.equal(same.status, 400);
       assert.equal(same.body.error, "Esse já é o e-mail da sua conta.");
-      assert.equal(await cooldownHits(a.email), 0, "mesmo e-mail não gasta cooldown");
+      assert.equal(await cooldownHits(u.email), 0, "mesmo e-mail não gasta cooldown");
       await fixture.clearLimits();
-      const invalid = await change(a, "nao-e-email");
+      const invalid = await change(u, "nao-e-email");
       assert.equal(invalid.status, 400);
       assert.equal(invalid.body.error, "Informe um e-mail válido.");
       assert.equal(await cooldownHits("nao-e-email"), 0, "e-mail inválido não gasta cooldown");
       await fixture.clearLimits();
-      const extra = await change(a, "extra-troca@ediv.test", password, { role: "ADMIN" });
+      const extra = await change(u, "extra-troca@ediv.test", password, { role: "ADMIN" });
       assert.equal(extra.status, 400);
       assert.equal(extra.body.error, "Confira os dados informados e tente novamente.");
     });
 
     await t.test("troca de e-mail: pedido feliz grava só o hash e não troca o e-mail", async () => {
-      const sent = await change(a, "nova.a@ediv.test");
+      const u = await clone("Conta feliz", "feliz-troca@ediv.test");
+      const sent = await change(u, "nova.a@ediv.test");
       assert.equal(sent.status, 202);
       assert.equal(sent.body.message, emailChangeMessage);
       const link = new URL(sent.body.verificationUrl);
@@ -1141,33 +1145,35 @@ try {
       const token = link.hash.slice(1);
       const [[pending]] = await pool.execute(
         "SELECT new_email, token_hash FROM email_change_tokens WHERE user_id = ?",
-        [a.id],
+        [u.id],
       );
-      assert.equal(await pendingCount(a.id), 1);
+      assert.equal(await pendingCount(u.id), 1);
       assert.equal(pending.new_email, "nova.a@ediv.test");
       assert.notEqual(pending.token_hash, token);
       assert.equal(pending.token_hash, sha(token));
-      const [[current]] = await pool.execute("SELECT email FROM users WHERE id = ?", [a.id]);
-      assert.equal(current.email, a.email);
+      const [[current]] = await pool.execute("SELECT email FROM users WHERE id = ?", [u.id]);
+      assert.equal(current.email, u.email);
     });
 
     await t.test("troca de e-mail: endereço de outra conta responde igual e apaga o pedido anterior", async () => {
-      const sent = await change(a, "outro-pedido.a@ediv.test");
+      const u = await clone("Conta outra", "outra-troca@ediv.test");
+      const sent = await change(u, "outro-pedido.a@ediv.test");
       assert.equal(sent.status, 202);
-      assert.equal(await pendingCount(a.id), 1);
+      assert.equal(await pendingCount(u.id), 1);
       await fixture.clearLimits();
-      const taken = await change(a, b.email);
+      const taken = await change(u, b.email);
       assert.equal(taken.status, 202);
       assert.equal(taken.body.message, emailChangeMessage);
       assert.equal(taken.body.verificationUrl, undefined);
-      assert.equal(await pendingCount(a.id), 0);
+      assert.equal(await pendingCount(u.id), 0);
     });
 
     await t.test("troca de e-mail: novo pedido invalida o anterior", async () => {
-      const first = await change(a, "primeiro.a@ediv.test");
+      const u = await clone("Conta invalida", "invalida-troca@ediv.test");
+      const first = await change(u, "primeiro.a@ediv.test");
       const firstToken = tokenFrom(first);
       await fixture.clearLimits();
-      const second = await change(a, "segundo.a@ediv.test");
+      const second = await change(u, "segundo.a@ediv.test");
       assert.equal(second.status, 202);
       await fixture.clearLimits();
       const stale = await confirm(firstToken);

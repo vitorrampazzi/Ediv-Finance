@@ -97,6 +97,22 @@ Os dois achados da revisão anterior (orçamento gasto antes das checagens, e 50
 
 A migração 010 cria a tabela `email_change_tokens`. Ela vai a produção só com autorização explícita do dono, e antes do deploy do código que usa a tabela. Nenhum comando de migração deve rodar contra o banco real sem essa autorização.
 
+## Correção da PR #69 (falhas de CI)
+
+1. Integração (`quality`): os subtestes de troca de e-mail que usavam a conta `a` com a senha original falhavam, porque um teste anterior da suíte troca a senha de `a` para `password + '-changed'`. Os seis subtestes que usavam `a` (visitante, cooldown com senha errada, validação, pedido feliz, outra conta e novo pedido que invalida o anterior) agora criam a própria conta com `clone()`, com e-mail próprio. As asserções de cada teste não mudaram. Nenhum código de produto foi alterado.
+2. Dependências (`dependency-security`): `npm audit fix` sem `--force`. `package.json` não mudou (hash igual); só `package-lock.json` mudou.
+   - Antes: 12 alertas (1 crítico, 1 alto, 10 moderados). Depois: 0. `npm audit --audit-level=high` sai 0.
+   - Versões alteradas: `react-router` e `react-router-dom` de 7.18.3 para 7.18.7 (alerta alto); `cross-spawn` de 7.0.6 para 7.1.2 (crítico); `eslint` de 10.10.0 para 10.16.0; `minimatch` de 10.2.6 para 11.0.10 (dependência transitiva, troca de versão maior feita pelo `audit fix`, sem mudança de `package.json`); `typescript-eslint` e `@typescript-eslint/parser` de 8.70.0 para 8.74.0.
+   - Não há `argon2` nem `cross-env` entre os alertas desta auditoria local. Se o alerta da PR veio de outra fonte, vale conferir no painel do GitHub.
+
+Resultados desta correção:
+- `npm run lint`: saída 0.
+- `npx tsc -b --noEmit`: saída 0.
+- `npm test`: 360 de 360, saída 0.
+- `npm run build`: saída 0.
+- `npm run test:integration`: não executado aqui (sem MySQL descartável). Roda na CI da PR.
+- Nada foi commitado nesta correção.
+
 ## Próximo passo
 
 1. CI roda `test:integration` na PR (inclui os casos novos de cooldown).
