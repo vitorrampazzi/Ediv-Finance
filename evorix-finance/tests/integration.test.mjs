@@ -1070,7 +1070,8 @@ try {
       );
       return row.n;
     };
-    // Cópia de conta verificada, com sessão própria, para não alterar a e a b.
+    // Cópia de conta verificada, com sessão própria. Os testes de troca não dependem das contas a e b,
+    // que outros testes da suíte alteram ou excluem.
     const sharedHash = await argon2.hash(password, {
       type: argon2.argon2id,
       memoryCost: 19_456,
@@ -1161,7 +1162,9 @@ try {
       assert.equal(sent.status, 202);
       assert.equal(await pendingCount(u.id), 1);
       await fixture.clearLimits();
-      const taken = await change(u, b.email);
+      // Conta ocupada própria: a conta b é excluída mais cedo na suíte, então não serve de endereço ocupado.
+      const other = await clone("Conta ocupada", "ocupada-troca@ediv.test");
+      const taken = await change(u, other.email);
       assert.equal(taken.status, 202);
       assert.equal(taken.body.message, emailChangeMessage);
       assert.equal(taken.body.verificationUrl, undefined);
