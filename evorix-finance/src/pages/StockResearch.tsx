@@ -100,7 +100,11 @@ function MemberStockResearch() {
   // /app/ranking; the old publications keep the research rank.
   const dividendOrder =
     !demo && entries.some((item) => item.dividendAnalysis);
-  const market = useRankingMarket(dividendOrder);
+  // As on /app/ranking, the market request starts with the publication's
+  // instead of waiting for it; demo companies get no quote.
+  const market = useRankingMarket(
+    explicitMode !== "demo" && (loading || dividendOrder),
+  );
   const marketViews = useMemo(
     () =>
       dividendOrder

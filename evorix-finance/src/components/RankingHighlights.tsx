@@ -88,7 +88,10 @@ function MemberRankingHighlights() {
     : publication?.entries || noEntries;
   const dividend =
     !showingDemo && entries.some((entry) => entry.dividendAnalysis);
-  const market = useRankingMarket(dividend);
+  // The market request starts with the publication's, as on /app/ranking,
+  // instead of waiting for it (one round trip less on the signed-in home).
+  // The store is shared per account, so the ranking page reuses the answer.
+  const market = useRankingMarket(dividend || (!publication && !error));
   const views = useMemo(
     () =>
       dividend

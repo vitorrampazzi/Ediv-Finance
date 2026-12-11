@@ -160,6 +160,8 @@ function PublicCompany() {
   if (error)
     return (
       <section className={page}>
+        {/* The page keeps its main heading when the research cannot load. */}
+        <h1 className="sr-only">Pesquisa da empresa</h1>
         <p role="alert" className="notice-error">
           {error}
         </p>

@@ -25,6 +25,7 @@ import {
   researchFingerprint,
 } from "./notification-events.js";
 import { fileBody, readUpload, ImportError } from "./spreadsheet.js";
+import { uploadFileName } from "./upload-file-name.js";
 
 const router = Router();
 // Public and the same for everyone (no cookie, session or query is read): the
@@ -264,11 +265,7 @@ router.post(
   fileBody,
   async (req, res, next) => {
     try {
-      const sourceFileName = req.get("x-file-name")
-        ? decodeURIComponent(req.get("x-file-name"))
-            .replace(/[\x00-\x1f<>:"/\\|?*]/g, "_")
-            .slice(-255)
-        : null;
+      const sourceFileName = uploadFileName(req.get("x-file-name"));
       const entries = parseRankingUpload(
         await readUpload(req, { allSheets: true }),
         sourceFileName,
@@ -292,11 +289,7 @@ router.post(
           throw new ImportError("Os dados da publicação excedem o limite.");
         return output || null;
       };
-      const fileName = decodeURIComponent(
-        req.get("x-file-name") || "ranking.csv",
-      )
-        .replace(/[\x00-\x1f<>:"/\\|?*]/g, "_")
-        .slice(-255);
+      const fileName = uploadFileName(req.get("x-file-name"), "ranking.csv");
       const connection = await pool.getConnection();
       let result;
       let reused = false;
