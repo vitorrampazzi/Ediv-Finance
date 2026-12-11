@@ -58,6 +58,12 @@ const {
   schema,
 } = fixture;
 assert.match(schema, /^ediv_test_[a-f0-9]{12}$/);
+// The clock above is frozen in 2026-11, so login wrote session expiries from
+// that date, while the database checks them against the real UTC time.
+// Renew them with the database clock so the accounts stay signed in.
+await pool.execute(
+  "UPDATE user_sessions SET expires_at = DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 DAY)",
+);
 
 // Production today: migrations 001..008 only.
 await pool.query("DROP TABLE market_daily_closes");

@@ -105,6 +105,13 @@ Ciclo normal antes da publicação:
   - `dependency-security` e Vercel ficaram verdes;
   - correção: o cache do histórico foi revertido e o teste de código-fonte agora confere que a rota mantém o `no-store` padrão.
 
+- **CI da PR #72, segunda rodada (commit d6dbce2):** `quality` falhou em `market-no-migration.integration.mjs:102`, com 401 no POST do analista. A causa raiz foi achada pela Lupa e conferida pelo Orquestrador, e não vem da PR:
+  - o teste congela o relógio em 05/11/2026 22:10 UTC;
+  - o login grava o vencimento da sessão como esse relógio mais 30 dias, ou seja, 05/12 22:10 UTC;
+  - o banco confere o vencimento com a data real, então desde 05/12 a sessão nasce vencida;
+  - a main só passou em 03/12 porque rodou antes dessa data.
+  - Correção só no teste: depois da fixture, as sessões são renovadas com o relógio do banco. O servidor está certo e não mudou.
+
 Não executado nesta máquina:
 
 - `npm run test:integration` e os testes de navegador: não há MySQL descartável na porta 3307. As três mudanças de `server/auth.js` só foram testadas pelo código-fonte; a CI da PR roda a integração com MySQL 8.4.
