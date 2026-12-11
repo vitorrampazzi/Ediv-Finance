@@ -30,19 +30,38 @@ const usageCounter = {
   perTicker: "$.perTicker",
   catalog: "$.catalog",
 };
-export async function reserveProviderCall(key, kind, budget) {
-  const path = usageCounter[kind];
-  if (!path) throw new Error("Unknown provider usage counter");
+// Daily rows this process already created or found. Later reservations skip
+// the creating INSERT and run only the conditional UPDATE: one database round
+// trip instead of two before each provider call. If the row disappeared, the
+// UPDATE matches nothing, so the INSERT runs again and the UPDATE is retried
+// once; the budget check is the same single conditional UPDATE as before.
+const knownUsageRows = new Set();
+async function ensureUsageRow(key) {
   await pool.execute(
     "INSERT INTO provider_cache(cache_key,payload,expires_at) VALUES(?,JSON_OBJECT('perTicker',0,'catalog',0),DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 40 DAY)) ON DUPLICATE KEY UPDATE cache_key=cache_key",
     [key],
   );
+  knownUsageRows.add(key);
+  while (knownUsageRows.size > 8)
+    knownUsageRows.delete(knownUsageRows.values().next().value);
+}
+export async function reserveProviderCall(key, kind, budget) {
+  const path = usageCounter[kind];
+  if (!path) throw new Error("Unknown provider usage counter");
   const current = `COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(payload,'${path}')) AS UNSIGNED),0)`;
-  const [result] = await pool.execute(
-    kind === "perTicker"
-      ? `UPDATE provider_cache SET payload=JSON_SET(payload,'${path}',${current}+1) WHERE cache_key=? AND ${current}<?`
-      : `UPDATE provider_cache SET payload=JSON_SET(payload,'${path}',${current}+1) WHERE cache_key=?`,
-    kind === "perTicker" ? [key, budget] : [key],
-  );
+  const increment = () =>
+    pool.execute(
+      kind === "perTicker"
+        ? `UPDATE provider_cache SET payload=JSON_SET(payload,'${path}',${current}+1) WHERE cache_key=? AND ${current}<?`
+        : `UPDATE provider_cache SET payload=JSON_SET(payload,'${path}',${current}+1) WHERE cache_key=?`,
+      kind === "perTicker" ? [key, budget] : [key],
+    );
+  const skippedInsert = knownUsageRows.has(key);
+  if (!skippedInsert) await ensureUsageRow(key);
+  let [result] = await increment();
+  if (result.affectedRows !== 1 && skippedInsert) {
+    await ensureUsageRow(key);
+    [result] = await increment();
+  }
   return result.affectedRows === 1;
 }

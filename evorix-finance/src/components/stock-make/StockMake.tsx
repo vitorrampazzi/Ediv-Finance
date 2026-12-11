@@ -1046,6 +1046,13 @@ function StockPage({
 
         <Company />
         <Learn />
+        {/* Same notice as the public footer: the signed-in layout has no
+            footer, so the company page carries it itself. */}
+        <p className="mt-16 max-w-2xl text-xs leading-relaxed text-fmk-sub">
+          Conteúdo educativo, sem recomendação individual de investimento.
+          Investir envolve riscos; dividendos e resultados futuros não são
+          garantidos.
+        </p>
       </div>
     </div>
   );

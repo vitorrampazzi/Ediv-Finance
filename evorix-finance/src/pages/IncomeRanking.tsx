@@ -134,10 +134,18 @@ function MemberIncomeRanking() {
   // the table. Only the dividend ranking has the cards; it is not a filter.
   const cardsView =
     dividendMode && searchParams.get("visao") === "cartoes";
+  // The router hands an updater the parameters of the last render, but it
+  // writes the address bar at once and renders later, in a transition. So a
+  // filter clicked a few ms after typing starts from the address bar, and the
+  // search just typed is not lost.
+  const latestParams = (current: URLSearchParams) =>
+    new URLSearchParams(
+      typeof window === "undefined" ? current : window.location.search,
+    );
   const changeRankingView = (cards: boolean) => {
     setSearchParams(
       (current) => {
-        const next = new URLSearchParams(current);
+        const next = latestParams(current);
         if (cards) next.set("visao", "cartoes");
         else next.delete("visao");
         return next;
@@ -218,7 +226,7 @@ function MemberIncomeRanking() {
   const changeFilter = (key: RankingFilterKey, value: string) => {
     setSearchParams(
       (current) => {
-        const next = new URLSearchParams(current);
+        const next = latestParams(current);
         if (!value || (key === "ordem" && value === defaultSort))
           next.delete(key);
         else next.set(key, value);
@@ -231,7 +239,7 @@ function MemberIncomeRanking() {
   const clearFilters = () => {
     setSearchParams(
       (current) => {
-        const next = new URLSearchParams(current);
+        const next = latestParams(current);
         rankingFilterKeys.forEach((key) => next.delete(key));
         return next;
       },

@@ -6,6 +6,8 @@ const page = "mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10";
 export function PublicCompanySkeleton({ label }: { label: string }) {
   return (
     <section className={`${page} min-h-screen`} aria-busy="true">
+      {/* The page keeps its main heading while it loads. */}
+      <h1 className="sr-only">Pesquisa da empresa</h1>
       <p role="status" className="sr-only">
         {label}
       </p>

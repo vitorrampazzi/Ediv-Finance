@@ -158,12 +158,16 @@
   }
 }
 
-/* Signed-in banner: the same reading surface as the public hero, drawn from
-   the theme tokens so it follows light and dark. */
+/* Signed-in banner: the same reading surface as the public hero. Light theme:
+   a solid white card (surface) separated from the canvas by its border, as the
+   public hero since #63. The dark theme keeps its tokenized gradient below. */
 .member-home-banner {
   padding: clamp(1.25rem, 3.2vw, 2.75rem);
   border: 1px solid var(--ediv-border);
   border-radius: 18px;
+  background: var(--ediv-surface);
+}
+:root[data-theme="dark"] .member-home-banner {
   background: linear-gradient(
     135deg,
     var(--ediv-surface) 0%,

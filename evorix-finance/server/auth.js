@@ -771,6 +771,12 @@ router.post("/password/reset", resetLimiter, async (req, res) => {
       "DELETE FROM password_reset_tokens WHERE user_id = ?",
       [tokens[0].user_id],
     );
+    // A pending address change may have been asked by whoever knew the old
+    // password; its link must not survive the new one.
+    await connection.execute(
+      "DELETE FROM email_change_tokens WHERE user_id = ? AND consumed_at IS NULL",
+      [tokens[0].user_id],
+    );
     await connection.commit();
     clearSessionCookie(res);
     return res.json({
@@ -833,6 +839,11 @@ router.post(
       ]);
       await connection.execute(
         "DELETE FROM password_reset_tokens WHERE user_id = ?",
+        [req.authenticatedUser.id],
+      );
+      // Same rule as the reset: a new password cancels pending address changes.
+      await connection.execute(
+        "DELETE FROM email_change_tokens WHERE user_id = ? AND consumed_at IS NULL",
         [req.authenticatedUser.id],
       );
       await connection.commit();
@@ -1051,12 +1062,20 @@ router.post("/email/confirm", emailChangeConfirmLimiter, async (req, res) => {
     await connection.execute("SELECT id FROM users WHERE id = ? FOR UPDATE", [
       candidates[0].user_id,
     ]);
-    const [rows] = await connection.execute(
-      `SELECT id, user_id, new_email FROM email_change_tokens
+    // A blocked account cannot move to another address through an old link;
+    // it gets the same answer as an invalid token.
+    const [access] = await connection.execute(
+      "SELECT blocked_at FROM user_access WHERE user_id = ?",
+      [candidates[0].user_id],
+    );
+    const [rows] = access[0]?.blocked_at
+      ? [[]]
+      : await connection.execute(
+          `SELECT id, user_id, new_email FROM email_change_tokens
        WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > UTC_TIMESTAMP(3)
        LIMIT 1 FOR UPDATE`,
-      [tokenHash],
-    );
+          [tokenHash],
+        );
     if (!rows[0]) {
       await connection.rollback();
       return res.status(400).json({ error: EMAIL_CHANGE_EXPIRED });

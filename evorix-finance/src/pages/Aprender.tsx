@@ -122,6 +122,15 @@ function LearningSession({
       {!content && <div aria-hidden="true" className="h-20 rounded-lg bg-evo-bgSec" />}
     </div>
   );
+  // Public /aprender: one line in the slot of the visitor note that replaces
+  // it, with the same type, so the carousel below does not jump when the
+  // lessons arrive (the 80 px placeholder above caused a CLS of 0.227 at
+  // 1920 px). The signed-in area keeps the fuller status.
+  const publicLoadingStatus = loading && (
+    <p role="status" className="text-sm text-evo-textSec">
+      {content ? "Atualizando aulas e progresso…" : "Carregando aulas…"}
+    </p>
+  );
   const [error, setError] = useState("");
   const [progressError, setProgressError] = useState<{
     lessonId?: string;
@@ -504,7 +513,7 @@ function LearningSession({
           </button>
         ))}
       </div>
-      {!inAccount && loadingStatus}
+      {!inAccount && publicLoadingStatus}
       {error && (
         <div className="notice-error space-y-3">
           <p role="alert">{error}</p>

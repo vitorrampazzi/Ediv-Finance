@@ -111,7 +111,9 @@ export function LearningPlaylist({
   }
 
   return (
-    <aside
+    // A labeled section (region), not an aside: the playlist sits inside the
+    // page's main landmark, where a complementary landmark is not allowed.
+    <section
       aria-label="Playlist dos minicursos"
       className="ediv-learning-playlist"
     >
@@ -274,6 +276,6 @@ export function LearningPlaylist({
           </span>
         </p>
       )}
-    </aside>
+    </section>
   );
 }

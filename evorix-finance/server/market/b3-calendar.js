@@ -75,18 +75,37 @@ export const calendarSource = Object.freeze({
   coveredYears: Object.freeze(Object.keys(noSessionDays).map(Number)),
 });
 
+// parts() and fromMs() run many times for each point of a chart series (about
+// 30 ms of CPU per request for five years of daily points). Their results
+// depend only on the argument, so valid dates are memoized; each memo is
+// emptied when it reaches maxMemoEntries (about 55 years of days). Invalid
+// dates are never stored and keep throwing.
+const maxMemoEntries = 20_000;
+const partsMemo = new Map();
+const dateTextMemo = new Map();
+
+function remember(memo, key, value) {
+  if (memo.size >= maxMemoEntries) memo.clear();
+  memo.set(key, value);
+  return value;
+}
+
 function parts(date) {
+  const cached = typeof date === "string" ? partsMemo.get(date) : undefined;
+  if (cached) return cached;
   const match = typeof date === "string" ? datePattern.exec(date) : null;
   if (!match) throw new TypeError("Invalid calendar date");
   const [year, month, day] = match.slice(1).map(Number);
   const ms = Date.UTC(year, month - 1, day);
   if (new Date(ms).toISOString().slice(0, 10) !== date)
     throw new TypeError("Invalid calendar date");
-  return { year, month, day, ms };
+  return remember(partsMemo, date, Object.freeze({ year, month, day, ms }));
 }
 
 function fromMs(ms) {
-  return new Date(ms).toISOString().slice(0, 10);
+  const cached = dateTextMemo.get(ms);
+  if (cached !== undefined) return cached;
+  return remember(dateTextMemo, ms, new Date(ms).toISOString().slice(0, 10));
 }
 
 export function isCalendarDate(value) {
