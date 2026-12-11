@@ -39,7 +39,9 @@ Nenhuma brecha de severidade alta. Conferido e em ordem:
 
 1. **Série de preços do gráfico:** CPU por requisição caiu de ~33 ms para ~5 ms (medido). Os dias do calendário B3 agora são memorizados (`server/market/b3-calendar.js`). Foram 97.840 datas comparadas, sem diferença.
 2. **Reserva do teto diário de cotações:** um acesso a menos ao banco antes de cada chamada ao provedor (`server/provider-cache.js`). O teto continua sendo o mesmo UPDATE condicional atômico. Ganho estimado, sem banco local.
-3. **Histórico da empresa** (`/api/rankings/history/:ticker`): `Cache-Control: private, max-age=3600`. A resposta vem só do arquivo que acompanha o deploy, e o cache fica só no navegador, nunca na borda, porque a rota exige conta.
+3. **Histórico da empresa** (`/api/rankings/history/:ticker`): o cache privado de 1 h chegou a entrar, mas foi revertido.
+   - A integração da CI (`tests/dividend.integration.mjs:93`) exige `no-store` nessa rota: resposta de rota com conta não fica em cache, nem no navegador.
+   - Era o mesmo risco que a Lupa apontou: o dado continuaria no computador compartilhado depois de sair da conta.
 4. **Home logada e página logada da empresa:** o pedido de cotação (`/api/rankings/market`) sai junto com o da publicação, e não depois dele. É uma ida ao servidor a menos na abertura (`RankingHighlights.tsx`, `StockResearch.tsx`), como o ranking logado já fazia.
 5. **Sugestões recusadas:**
    - `latestRanking()` em `/api/rankings/public`: a resposta já fica 60 s na borda, e a mudança arriscava a ordem do ranking.
@@ -91,13 +93,17 @@ Ciclo normal antes da publicação:
   - **HSTS:** alinhado a 1 ano, como a API.
   - **Aceitos como estão:**
     - o caso de teto esgotado no cache do provedor custa 3 idas ao banco;
-    - o histórico fica 1 h no cache do navegador, mas é dado público empacotado;
     - pode sair uma chamada de cotação não usada quando a publicação é antiga;
     - `latestParams` depende do BrowserRouter.
   - **Para depois da publicação:** dois casos de integração com `clone()`:
     - reset cancela a troca de e-mail pendente;
     - conta bloqueada recebe 400 em `/email/confirm`.
   - **Observação:** o `border-l-2` do `loadingStatus` da área logada de `/aprender` é anterior a esta missão.
+
+- **CI da PR #72, primeira rodada (commit 489e338):**
+  - `quality` falhou na integração: `dividend.integration.mjs:93` espera `no-store` no histórico da ação;
+  - `dependency-security` e Vercel ficaram verdes;
+  - correção: o cache do histórico foi revertido e o teste de código-fonte agora confere que a rota mantém o `no-store` padrão.
 
 Não executado nesta máquina:
 

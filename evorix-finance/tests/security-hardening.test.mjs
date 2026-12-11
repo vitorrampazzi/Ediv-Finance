@@ -59,7 +59,7 @@ test("a new password cancels pending e-mail changes", async () => {
   assert.ok(blocked < confirm.indexOf("SELECT id, user_id, new_email"));
 });
 
-test("account-only stock history is cached by the browser, never the CDN", async () => {
+test("account-only stock history keeps the default no-store", async () => {
   const source = await readFile(
     new URL("../server/rankings.js", import.meta.url),
     "utf8",
@@ -68,8 +68,7 @@ test("account-only stock history is cached by the browser, never the CDN", async
   assert.notEqual(start, -1);
   const route = source.slice(start, source.indexOf("\n});", start));
   assert.match(route, /requireAuthenticatedUser/);
-  assert.match(route, /"Cache-Control", "private, max-age=3600"/);
-  assert.doesNotMatch(route, /s-maxage|sharedCache|public,/);
+  assert.doesNotMatch(route, /Cache-Control|max-age|s-maxage|public,/);
 });
 
 test("static pages isolate the browsing context from cross-origin openers", async () => {

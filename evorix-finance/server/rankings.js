@@ -169,9 +169,6 @@ router.get("/history/:ticker", requireAuthenticatedUser, (req, res) => {
     return res
       .status(404)
       .json({ error: "Histórico não disponível para esta ação." });
-  // The series comes from the bundled snapshot and only changes on deploy. The
-  // route needs an account, so only the browser may keep it, never the CDN.
-  res.setHeader("Cache-Control", "private, max-age=3600");
   return res.json(history);
 });
 // Ranking views reuse the latest publication while it stays the latest: a
