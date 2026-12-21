@@ -17,7 +17,7 @@ Comandos rodados em `evorix-finance/`:
 - `ls -a . .. | grep -i -E "prettier|editorconfig|browserslist|postcssrc"`: sem ocorrência. Não há `.prettierrc`, `.editorconfig`, `browserslist` nem `postcssrc`.
 - `grep -i browserslist package.json`: sem ocorrência.
 - `grep -n -i -E "autoprefixer|prettier" ../.github/workflows/*.yml ../.github/dependabot.yml`: sem ocorrência.
-- Ocorrências em `.maestri/` e `.claude/worktrees/` não foram analisadas (o brief manda ignorar).
+- Ocorrências em `.maestri/` e `<worktrees locais>/` não foram analisadas (o brief manda ignorar).
 
 Conclusão: nenhum uso real (import, script, configuração ou workflow). Seguro remover.
 

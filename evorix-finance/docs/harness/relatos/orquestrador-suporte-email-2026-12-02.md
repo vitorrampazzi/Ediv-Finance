@@ -1,6 +1,6 @@
 # Plano do Orquestrador: suporte, troca de e-mail e aula aberta limitada (02/12/2026)
 
-Worktree: `.claude\worktrees\suporte-email-2026-12-02` (branch `vitorrampazzi/suporte-email-2026-12-02`, criada de `origin/main` 169b93e). Projeto Node em `evorix-finance/`. O checkout principal tem trabalho do dono não commitado: ninguém mexe nele.
+Worktree: `<worktrees locais>\suporte-email-2026-12-02` (branch `vitorrampazzi/suporte-email-2026-12-02`, criada de `origin/main` 169b93e). Projeto Node em `evorix-finance/`. O checkout principal tem trabalho do dono não commitado: ninguém mexe nele.
 
 ## Pedido do dono
 

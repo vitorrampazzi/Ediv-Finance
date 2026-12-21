@@ -18,7 +18,7 @@ Vigia (QA), Lupa (revisão) e Chave (release) executam. Fonte de regras: nota
   (quadro do harness), e não rastreados `.gitignore` da raiz, `.maestri/` e
   `docs/estrategia_escola_do_dividendo.pdf`. Nada disso entra em commit sem pedido.
 - Outros worktrees, não tocados: `.codex/worktrees/11a6` (164 alterações locais),
-  `.claude/worktrees/orquestrador-escola-dividendo-41e013` (3 docs alterados),
+  `<worktrees locais>/orquestrador-escola-dividendo-41e013` (3 docs alterados),
   `angry-bose-5abdcb` e `nervous-chebyshev-3be85e` (limpos).
 - Quadro do harness: quatro papéis em `concluido`, sem reservas antes desta missão.
 

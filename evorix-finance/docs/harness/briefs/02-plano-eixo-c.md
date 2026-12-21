@@ -1,7 +1,7 @@
 # Plano do Orquestrador — Eixo C (organização do código)
 
 Skill escolhida pelo dono: `zizi-skills:code-quality`, em
-`C:/Users/vitor/.claude/plugins/synced/e8a32b2e-8616-4d23-ba7a-3c77461c316a_cb34b0bb-9950-46ae-9789-1cfb8f5028c3/11922719-c2b0-4b58-9751-2dd37b3f91f9/skills/code-quality/`
+`<pasta local de plugins>/skills/code-quality/`
 (`SKILL.md` e `dead-code.md`). Quem faz o diagnóstico lê os dois arquivos inteiros antes de começar
 e segue o procedimento deles. Não inventar regra que não esteja lá.
 

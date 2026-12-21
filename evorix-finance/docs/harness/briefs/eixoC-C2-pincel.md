@@ -28,7 +28,7 @@ Apagar o código de `src/` que a Lupa provou sem uso (22 arquivos, 3 imagens do 
 - Plano: `docs/harness/briefs/02-plano-eixo-c.md`, seção "C2". Diagnóstico: `docs/harness/relatos/revisao-eixo-c-diagnostico-2026-11-16.md`, seção 4 (clusters A, B e C, candidatos 1 a 3 e 6) e seção 5 (fatias 1 a 4).
 - **Decisão do dono em 17/11: apagar os clusters A e B** (interface antiga da Carteira, do Painel e dos Favoritos; painel fundamentalista antigo). Os clusters são decisão de produto já tomada: você refaz a **prova técnica**, não a decisão.
 - Skill `zizi-skills:code-quality`, arquivo `dead-code.md`:
-  `C:/Users/vitor/.claude/plugins/synced/e8a32b2e-8616-4d23-ba7a-3c77461c316a_cb34b0bb-9950-46ae-9789-1cfb8f5028c3/11922719-c2b0-4b58-9751-2dd37b3f91f9/skills/code-quality/dead-code.md` (204 linhas). **Leia inteiro** e siga: Step 0 (linha de base verde antes de apagar), Step 1 e 2 (busca em todo o projeto, inclusive strings, rotas, CSS, HTML, configuração), Step 4 (na dúvida, não apague; sinalize) e "Output when asked to remove dead code". Exclusão em grupo próprio, sem refatoração junto.
+  `<pasta local de plugins>/skills/code-quality/dead-code.md` (204 linhas). **Leia inteiro** e siga: Step 0 (linha de base verde antes de apagar), Step 1 e 2 (busca em todo o projeto, inclusive strings, rotas, CSS, HTML, configuração), Step 4 (na dúvida, não apague; sinalize) e "Output when asked to remove dead code". Exclusão em grupo próprio, sem refatoração junto.
 - A árvore mudou desde o C1: tem alterações não commitadas da 2A, 2D e 2F (inclusive `src/pages/Home.tsx` sem o reexport de `HomeContent`).
 - Atenção a nomes parecidos que **não** entram na lista (não apague):
   - `src/layouts/DashboardLayout.tsx` (layout do app; só `src/pages/Dashboard.tsx` é órfão).

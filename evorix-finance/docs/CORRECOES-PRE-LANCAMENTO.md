@@ -60,7 +60,7 @@ hash de DRE preservados. Ações de ajuda usam tokens semânticos nos dois temas
   https://github.com/DietrichGebert/ponytail ; marketplace consultado no commit
   `09c434ab73ca43761c5d8b0c5d341926c2fba710`.
 - `frontend-design` e `webapp-testing`: instaladas pelo instalador oficial de skills
-  a partir de https://github.com/anthropics/skills , commit
+  a partir do repositório oficial de skills, commit
   `dbd4588f9e1033efb41dad4bef2f7947c8993d44`.
 
 São ferramentas locais de desenvolvimento; não entram no bundle do site. O

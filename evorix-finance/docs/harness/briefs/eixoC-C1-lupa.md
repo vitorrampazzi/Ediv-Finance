@@ -6,8 +6,8 @@ Para: Lupa (revisão de código). Só leitura. Roda em paralelo com a 2F do Pinc
 
 1. Leia a nota: `maestri note read "Contexto Escola"` (seções 3, 4 e 10).
 2. **Leia inteiros** os dois arquivos da skill `zizi-skills:code-quality` e siga o procedimento deles. Não invente regra que não esteja lá.
-   - `C:/Users/vitor/.claude/plugins/synced/e8a32b2e-8616-4d23-ba7a-3c77461c316a_cb34b0bb-9950-46ae-9789-1cfb8f5028c3/11922719-c2b0-4b58-9751-2dd37b3f91f9/skills/code-quality/SKILL.md` (382 linhas)
-   - `C:/Users/vitor/.claude/plugins/synced/e8a32b2e-8616-4d23-ba7a-3c77461c316a_cb34b0bb-9950-46ae-9789-1cfb8f5028c3/11922719-c2b0-4b58-9751-2dd37b3f91f9/skills/code-quality/dead-code.md` (204 linhas)
+   - `<pasta local de plugins>/skills/code-quality/SKILL.md` (382 linhas)
+   - `<pasta local de plugins>/skills/code-quality/dead-code.md` (204 linhas)
 3. **A Lupa não tem papel no quadro do harness.** Não rode `claim`, `update` nem `release`, e não edite `docs/harness/state.json`. Você só escreve o relato.
 4. Registre o estado da árvore agora: `git status --short` (guarde a saída; o relato a cita, e você a repete no fim).
 
