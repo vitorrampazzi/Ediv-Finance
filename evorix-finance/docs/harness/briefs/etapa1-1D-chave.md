@@ -22,7 +22,7 @@ Criar a branch `vitorrampazzi/ux-performance-2026-11-16` a partir de `origin/mai
 
 - Commit, push, stash, reset, clean, checkout de arquivo, rebase, merge.
 - Apagar ou mudar a branch `vitorrampazzi/evolucao-2026-11-13`.
-- Tocar nos outros worktrees (`.codex/worktrees/*`, `.claude/worktrees/*`).
+- Tocar nos outros worktrees (`.codex/worktrees/*`, `<worktrees locais>/*`).
 - Editar `docs/harness/state.json` à mão. Ele já está modificado e outros executores vão reservar caminhos nele.
 
 ## Passos

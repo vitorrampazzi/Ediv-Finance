@@ -8,7 +8,7 @@ Sem achados de padrões nem de especificação. Os três pontos pedidos foram pr
 
 ## 1. Nenhum uso restante dos dois pacotes
 
-Busca em `evorix-finance/` e em `../.github`, `../AGENTS.md`, `../README.md`, excluindo `node_modules`, `dist`, `.test-artifacts`, `.claude`, `.maestri`, `docs` e `package-lock.json`, por `autoprefixer|prettier|fraction\.js|postcss-value-parser`: **nenhuma ocorrência** (grep exit 1). Uma primeira tentativa minha saiu com exit 2 por eu ter citado caminhos inexistentes (`../.husky`, `../.vscode`); refiz só com caminhos existentes e o resultado é o acima.
+Busca em `evorix-finance/` e em `../.github`, `../AGENTS.md`, `../README.md`, excluindo `node_modules`, `dist`, `.test-artifacts`, `.maestri`, `docs` e `package-lock.json`, por `autoprefixer|prettier|fraction\.js|postcss-value-parser`: **nenhuma ocorrência** (grep exit 1). Uma primeira tentativa minha saiu com exit 2 por eu ter citado caminhos inexistentes (`../.husky`, `../.vscode`); refiz só com caminhos existentes e o resultado é o acima.
 
 | Onde procurei | Resultado |
 |---|---|

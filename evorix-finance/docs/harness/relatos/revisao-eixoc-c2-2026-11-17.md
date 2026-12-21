@@ -18,7 +18,7 @@ Eu refiz as provas por conta própria. Não me apoiei nas tabelas do relato.
 
 ### 1.2 Detector e calibração
 
-Usei `git grep -n -I -w -F --untracked` na raiz do repositório inteiro. Isso cobre `src`, `server`, `tests`, `scripts`, `public`, `index.html`, `vercel.json`, `site-pages.mjs`, `vite.config.ts`, `package.json` e `.github`. Excluí só `docs`, `dist`, `.test-artifacts`, `.maestri` e `.claude`.
+Usei `git grep -n -I -w -F --untracked` na raiz do repositório inteiro. Isso cobre `src`, `server`, `tests`, `scripts`, `public`, `index.html`, `vercel.json`, `site-pages.mjs`, `vite.config.ts`, `package.json` e `.github`. Excluí só `docs`, `dist`, `.test-artifacts`, `.maestri` e a pasta local de agentes.
 
 - **Calibração:** o mesmo detector, perguntando por `SegmentedControl` (símbolo vivo), devolve 3 acertos reais (`SegmentedControl.tsx:6`, `Configuracoes.tsx:12` e o uso). Ele enxerga símbolos em uso.
 - **Falhas do detector:** 0 (a primeira versão do meu script falhava por sintaxe de pathspec e imprimia 0 acertos para tudo; vi o erro, reescrevi com `execFileSync` e conferi que nenhuma chamada devolve erro).
@@ -152,7 +152,7 @@ Concordo com os três; o motivo é o mesmo nos dois primeiros: tocar neles muda 
 ## Como reproduzir o que provei
 
 - Lista dos apagados: `git status --short | grep "^ D"` (26 linhas).
-- Busca: `git grep -n -I -w -F --untracked -e "<símbolo>" -- . ':!docs' ':!.maestri' ':!.claude' ':!evorix-finance/dist'`.
+- Busca: `git grep -n -I -w -F --untracked -e "<símbolo>" -- . ':!docs' ':!.maestri' ':!evorix-finance/dist'`.
 - Chunk: servir a cópia do `dist/` (ou o `dist/` atual do Pincel) com um servidor estático e abrir `/`, `/entrar`, `/cadastro` registrando os pedidos para `/assets/`; o arquivo a procurar é `onboarding-BjrhvWHz.js` (o hash muda a cada build).
 - Docs: `git diff --numstat --ignore-cr-at-eol -- docs/<arquivo>.md` (esperado `3 0`) e `git ls-files --eol docs/CENTRAL-FUNDAMENTALISTA.md`.
 

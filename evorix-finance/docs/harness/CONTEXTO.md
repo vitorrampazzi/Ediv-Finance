@@ -73,7 +73,7 @@ sessões, sem novos agentes. Parte jurídica segue adiada por decisão anterior;
 não inventar responsável/contato ou afirmar adequação integral à LGPD. Diferenciar
 correção técnica de comprovação externa de entrega SMTP, backup e operação.
 
-Usuário também pediu Ponytail e anthropics/skills, confirmando os links oficiais.
+Usuário também pediu Ponytail e o repositório oficial de skills, confirmando os links oficiais.
 Instalação local autorizada; ferramentas não são dependências do site. Conferir
 compatibilidade, versões e arquivos; skills novas só disponíveis no próximo turno.
 

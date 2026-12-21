@@ -544,8 +544,8 @@ docs/CORRECOES-PRE-LANCAMENTO.md.
 - Checkpoint Node22:94/94 testes, lint completo e build/8rotas SSR passaram.
   Banco/browser/restore aguardam CI MySQL8.4 descartável. Sem base SQL local.
 - Prévia local isolada porta4188/PID15696 para verificação Chrome, sem banco.
-- Ponytail5.3.2 instalado pelo Codex CLI; frontend-design e webapp-testing da
-  Anthropic instaladas por skill-installer, com commits registrados no relatório.
+- Ponytail5.3.2 instalado pelo Codex CLI; frontend-design e webapp-testing do
+  repositório oficial de skills, instaladas por skill-installer, com commits registrados no relatório.
   Nenhuma dependência adicionada ao site. Novas skills carregam no próximo turno.
 
 Em andamento: snapshot em branch de validação, CI completa e browser local;

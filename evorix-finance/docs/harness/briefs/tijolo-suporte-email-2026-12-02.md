@@ -6,7 +6,7 @@ Por quê: hoje trocar o e-mail exige falar com a equipe, e o visitante recebe a 
 ## Contexto mínimo
 - Nota "Contexto Escola": seção 3 (regras de honestidade; nada de texto com "tempo real", brapi, AGF), seção 4 (Contas e permissões; Migrações: produção não roda migração ao iniciar, schema novo vem antes do código; Regra de rota pública), seção 5 (Autoria só com o nome do dono; migração de produção só com autorização explícita do dono), seção 9 (harness) e seção 10 (segurança; testes nunca usam banco de produção).
 - Plano completo: `docs/harness/relatos/orquestrador-suporte-email-2026-12-02.md` (neste worktree). O contrato abaixo é cópia dele, com **uma** mudança aprovada pelo Orquestrador: a frase do 503 (item 1 da lista de decisões abaixo).
-- Worktree **isolado**: `.claude\worktrees\suporte-email-2026-12-02`, projeto Node em `evorix-finance\`, branch `vitorrampazzi/suporte-email-2026-12-02`, base `169b93e`. **Não use** `evorix-finance` (trabalho do dono não commitado) nem outros worktrees. Sem `git stash`, `checkout`, `reset`, `clean`, commit ou push.
+- Worktree **isolado**: `<worktrees locais>\suporte-email-2026-12-02`, projeto Node em `evorix-finance\`, branch `vitorrampazzi/suporte-email-2026-12-02`, base `169b93e`. **Não use** `evorix-finance` (trabalho do dono não commitado) nem outros worktrees. Sem `git stash`, `checkout`, `reset`, `clean`, commit ou push.
 - O Pincel (frontend) trabalha **no mesmo worktree**, em arquivos diferentes dos seus (lista em "Não tocar"). Edite sempre com `Edit` de trechos exatos, nunca regrave um arquivo inteiro.
 
 ### Contrato da API (fechado, copiar sem reinterpretar)
@@ -58,7 +58,7 @@ Por quê: hoje trocar o e-mail exige falar com a equipe, e o visitante recebe a 
 
 ## Passos
 0. **Reservas e ponto de partida.**
-   - `cd` para `.claude\worktrees\suporte-email-2026-12-02\evorix-finance`; confira `git branch --show-current` e `git log --oneline -1` (esperado `vitorrampazzi/suporte-email-2026-12-02` e `169b93e`).
+   - `cd` para `<worktrees locais>\suporte-email-2026-12-02\evorix-finance`; confira `git branch --show-current` e `git log --oneline -1` (esperado `vitorrampazzi/suporte-email-2026-12-02` e `169b93e`).
    - Se não existir `node_modules`, rode `npm ci` (uma vez; se o Pincel já estiver rodando, espere terminar).
    - Reserve: `node scripts/harness.mjs claim backend <todos os caminhos de "Pode tocar", separados por espaço>` e `node scripts/harness.mjs update backend trabalhando "suporte e troca de e-mail: backend"`. Os papéis do quadro são `coordenacao`, `interface`, `backend` e `qa` (não existe `tijolo`). Se aparecer `Conflito:` com outro papel, **pare** e avise o Orquestrador (o quadro tem reservas antigas de `coordenacao`); não edite `state.json` à mão.
    - Rode `npm test` **antes** de mudar e anote o total (linha de totais) no relato.
