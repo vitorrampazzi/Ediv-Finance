@@ -162,7 +162,7 @@ export function Privacidade() {
     <section className="mx-auto max-w-4xl space-y-8 px-5 py-12">
       <header>
         <p className="text-sm text-evo-accent">
-          Transparência · versão de 18/10/2026
+          Transparência · versão de 21/12/2026
         </p>
         <h1 className="mt-2 text-3xl font-bold">
           Privacidade e uso da plataforma
@@ -179,7 +179,7 @@ export function Privacidade() {
         ],
         [
           "Fornecedores e transmissão",
-          "O aplicativo é hospedado na Vercel e usa MySQL gerenciado para os dados. E-mails de confirmação e recuperação passam pelo serviço transacional configurado. O catálogo geral de ações e seus destaques de cotações foram retirados do site. Estes fornecedores podem tratar dados fora do Brasil conforme seus serviços.",
+          "O aplicativo é hospedado na Vercel e usa MySQL gerenciado para os dados. As cópias de segurança criptografadas ficam em um repositório privado no GitHub. E-mails de confirmação e recuperação passam pelo serviço transacional configurado. O catálogo geral de ações e seus destaques de cotações foram retirados do site. Estes fornecedores podem tratar dados fora do Brasil conforme seus serviços.",
         ],
         ...(assistantEnabled
           ? [
@@ -199,7 +199,7 @@ export function Privacidade() {
         ],
         [
           "Retenção e operação",
-          "Os registros permanecem enquanto a conta existe, até você excluí-los. Logs técnicos e contadores de segurança são usados para investigar falhas e limitar abuso. Cópias de segurança podem conservar registros até sua expiração; a retenção e o responsável pela operação precisam ser definidos antes do lançamento comercial.",
+          "Seus registros ficam guardados enquanto a conta existir. Quando você exclui a conta, ela e os registros ligados a ela saem do banco do site na hora. Uma vez por semana, fazemos uma cópia de segurança criptografada do banco, usada só para recuperar o site em caso de falha. Cada cópia é apagada depois de 90 dias. Por isso, dados de uma conta excluída ainda podem existir nas cópias já feitas, até esse prazo terminar. As cópias não incluem sessões de login nem links de recuperação de senha ou de confirmação de e-mail. O provedor do banco também faz cópias próprias para recuperação. Logs técnicos e contadores de segurança são usados para investigar falhas e limitar abuso.",
         ],
         [
           "Responsável e condições comerciais",
