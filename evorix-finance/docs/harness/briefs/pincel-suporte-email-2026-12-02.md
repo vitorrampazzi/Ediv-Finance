@@ -6,7 +6,7 @@ Por quê: o FAQ atual está desatualizado (fala de "potencial de valorização",
 ## Contexto mínimo
 - Nota "Contexto Escola": seção 1 (jornada e o que é público), seção 3 (regras 6 e 11: nada de "tempo real", "com atraso", brapi, AGF, snapshot; textos legais visíveis), seção 4 (Regra de rota pública: **nenhuma rota nova** nesta entrega; Escola e Atendimento), seção 6 (regra do dono: sem travessão em texto corrido, sem linha divisória decorativa entre seções; GA4 com lista fechada de eventos), seção 9 (harness) e seção 10 (segurança).
 - Plano completo (fonte do conteúdo): `docs/harness/relatos/orquestrador-suporte-email-2026-12-02.md` neste worktree. **O contrato da API e o FAQ do plano são fechados: copie, não reinterprete e não invente texto.** Onde este brief traz texto próprio (marcado "texto do brief"), o Orquestrador revisa antes de você receber.
-- Worktree **isolado**: `.claude\worktrees\suporte-email-2026-12-02`, projeto Node em `evorix-finance\`, branch `vitorrampazzi/suporte-email-2026-12-02`, base `169b93e`. **Não use** `evorix-finance` (trabalho do dono não commitado) nem outros worktrees. Sem `git stash`, `checkout`, `reset`, `clean`, commit ou push.
+- Worktree **isolado**: `<worktrees locais>\suporte-email-2026-12-02`, projeto Node em `evorix-finance\`, branch `vitorrampazzi/suporte-email-2026-12-02`, base `169b93e`. **Não use** `evorix-finance` (trabalho do dono não commitado) nem outros worktrees. Sem `git stash`, `checkout`, `reset`, `clean`, commit ou push.
 - O Tijolo (backend) trabalha **no mesmo worktree**, em arquivos diferentes dos seus. Edite sempre com `Edit` de trechos exatos; nunca regrave um arquivo inteiro que você não criou.
 - Contrato da API que você consome (resumo; detalhes no plano):
   - `POST /api/auth/email/change` (com sessão): corpo `{ newEmail, currentPassword }`. 202 `{ message, verificationUrl? }` com a mensagem "Se o novo endereço estiver disponível, ele recebe um link de confirmação em instantes. A troca só acontece depois do clique no link." (ignore `verificationUrl`, existe só em desenvolvimento). Erros com `{ error }`: 400 "Informe um e-mail válido." / "Esse já é o e-mail da sua conta."; 401 "Senha atual incorreta."; 429 limite; 503 "A troca de e-mail está indisponível no momento. Tente novamente mais tarde.".
@@ -44,7 +44,7 @@ Relato: `docs/harness/relatos/suporte-email-frontend-2026-12-02.md` (novo). `doc
 
 ## Passos
 0. **Reservas e ponto de partida.**
-   - `cd` para `.claude\worktrees\suporte-email-2026-12-02\evorix-finance`; `git branch --show-current` (esperado `vitorrampazzi/suporte-email-2026-12-02`) e `git log --oneline -1` (`169b93e`).
+   - `cd` para `<worktrees locais>\suporte-email-2026-12-02\evorix-finance`; `git branch --show-current` (esperado `vitorrampazzi/suporte-email-2026-12-02`) e `git log --oneline -1` (`169b93e`).
    - Se não existir `node_modules`, rode `npm ci` uma vez (se o Tijolo já estiver rodando, espere terminar).
    - Reserve com `node scripts/harness.mjs claim interface <caminhos>`: todos os de "Pode tocar" **menos `site-pages.mjs`**, que está reservado por uma sessão `coordenacao` antiga (conflito conhecido). `node scripts/harness.mjs update interface trabalhando "suporte e troca de e-mail: frontend"`. Faça `site-pages.mjs` só depois que o Orquestrador liberar essa reserva (`release coordenacao`) e avisar; se ainda estiver bloqueado ao chegar no passo A6, termine o resto e relate. Nunca edite `state.json` à mão.
    - Rode `npm test` **antes** de mudar e anote o total.

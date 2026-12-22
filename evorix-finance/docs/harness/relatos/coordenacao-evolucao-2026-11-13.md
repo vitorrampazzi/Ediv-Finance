@@ -5,8 +5,8 @@ Registro geral da missão: `docs/EVOLUCAO-2026-11-13.md`.
 
 ## Organização
 
-- Orquestrador no Opus; `frontend`, `backend` e `qa` no Haiku (`model: haiku` em
-  `../.claude/agents/`). A configuração do Codex em `../.codex/` não mudou.
+- Orquestrador no Opus; `frontend`, `backend` e `qa` no Haiku (`model: haiku` na
+  pasta local de agentes). A configuração do Codex em `../.codex/` não mudou.
 - Frentes com arquivos separados e reservados no quadro: backend (testes, documentação
   e auditoria), interface/empresas (tooltips, ajuda dos indicadores, tema da página da
   empresa) e interface/conteúdo (metodologia, glossário, cursos, formulários de conta).

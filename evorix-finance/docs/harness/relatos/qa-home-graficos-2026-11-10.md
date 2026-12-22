@@ -54,7 +54,7 @@ decisão.
 
 ### 2. Importação (parser + API)
 
-Script `C:\Users\vitor\AppData\Local\Temp\claude\b6f6ff36fa235327\e39e8173-b93c-4f25-bac3-6e48166ac672\scratchpad\import-check.mjs`:
+Script `<pasta temporária local>\import-check.mjs`:
 `parseCsv` → `parseRankingUpload`, como na rota. **32/32 passou.**
 
 - Modelo `public/modelos/ranking.csv`: BOM, CRLF, termina em
@@ -77,7 +77,7 @@ Script `C:\Users\vitor\AppData\Local\Temp\claude\b6f6ff36fa235327\e39e8173-b93c-
 - `publicRanking` e `publicRankingWithMarket` sem `annualHistory`.
 
 Pela API real com o MySQL descartável (script
-`C:\Users\vitor\AppData\Local\Temp\claude\b6f6ff36fa235327\e39e8173-b93c-4f25-bac3-6e48166ac672\scratchpad\qa-annual-history.integration.mjs`,
+`<pasta temporária local>\qa-annual-history.integration.mjs`,
 fixture do projeto, schema `ediv_test_*` criado e apagado): **6/6 passou**:
 publicação antiga com `annualHistory: null`; erro de payout com a linha, sem
 gravar; publicação com as duas colunas grava em `entries_json` no nível da
@@ -105,7 +105,7 @@ mais células que cabeçalhos quando as colunas novas estão presentes, ou sempr
 
 ### 3. Números do gráfico de proventos (BBSE3 e TIMS3)
 
-Script `C:\Users\vitor\AppData\Local\Temp\claude\b6f6ff36fa235327\e39e8173-b93c-4f25-bac3-6e48166ac672\scratchpad\recompute.mjs`.
+Script `<pasta temporária local>\recompute.mjs`.
 Ele refaz as somas por ano e por tipo direto de `server/data/stock-history.json.gz`,
 com a classificação refeita por conta própria, e compara com
 `groupDividendsByType(h, "Anual", "Máx")`.
@@ -172,7 +172,7 @@ MySQL descartável:
 
 ### 6. Responsividade e temas
 
-Script `C:\Users\vitor\AppData\Local\Temp\claude\b6f6ff36fa235327\e39e8173-b93c-4f25-bac3-6e48166ac672\scratchpad\qa-visual.mjs`.
+Script `<pasta temporária local>\qa-visual.mjs`.
 Roda sobre o `dist` de produção (`vite preview` na porta 4201), com APIs em
 fixture e o histórico real da AGF de BBSE3 e TIMS3. A BBSE3 recebeu um
 `annualHistory` fictício de QA, com 11 anos de lucro, 3 deles negativos, e
@@ -203,7 +203,7 @@ de propósito.
 - Título da home: "Escola do Dividendo".
 
 Capturas em
-`C:\Users\vitor\AppData\Local\Temp\claude\b6f6ff36fa235327\e39e8173-b93c-4f25-bac3-6e48166ac672\scratchpad\qa-visual-1110\`.
+`<pasta temporária local>\qa-visual-1110\`.
 Conferi a olho `home-publica-320-light`, `empresa-BBSE3-03-1280-light`,
 `empresa-TIMS3-03-320-light` e `empresa-BBSE3-05-1280-dark`. O cabeçalho
 fixo aparece sobre a seção nas capturas por elemento, por causa do modo de

@@ -5,7 +5,7 @@
 Auditoria completa do site em produção e do código, correções priorizadas e
 publicação autorizada após os gates (PR, quality, dependency-security, preview).
 Base: main 02e3322. Agentes frontend, backend e QA com escopos separados
-(definições em `.claude/agents/`, espelhando `.codex/agents/`). Coordenação
+(definições na pasta local de agentes, espelhando `.codex/agents/`). Coordenação
 ficou com docs, `vercel.json`, `package.json`, integração e publicação.
 
 ## Baseline (antes das mudanças, Node 24 local)

@@ -54,7 +54,7 @@ Tarefa separada recomendada, com a Lupa medindo antes e depois em 390, 1280 e 19
 **Limites:**
 - O preview foi servido na porta 4173 e acessado por `localhost`; `127.0.0.1` não respondeu neste ambiente Windows. Por isso o `BASE_URL` usado foi `http://localhost:4173`.
 - Não foi rodado teste de navegador nos 320/768/1280 px porque a mudança é só texto de rodapé e comentário CSS; não há mudança de layout nem de cor.
-- Script descartável do 1920 em `C:\Users\vitor\AppData\Local\Temp\claude\d3173e2dd37df12c\c1906637-a032-4d53-b83b-e8b6a5b2209a\scratchpad\perf-1920.mjs`; fora do repositório.
+- Script descartável do 1920 em `<pasta temporária local>\perf-1920.mjs`; fora do repositório.
 - Nenhum arquivo apagado, nenhum doc da C2 e nenhuma regra financeira foram tocados.
 
 **Arquivos alterados nesta etapa:** `src/components/SiteChrome.tsx`, `src/index.css` (só comentário), `docs/harness/relatos/interface-etapa2b-2026-11-16.md` (correção), `docs/harness/relatos/interface-etapa2h-2026-11-17.md` (este relato).

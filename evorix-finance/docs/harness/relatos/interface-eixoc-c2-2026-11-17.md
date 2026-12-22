@@ -150,7 +150,7 @@ Explicação pela origem dos módulos. Não verifiquei o grafo do Rollup módulo
 - "Antes": `dist/` reconstruído a partir do estado pré-exclusão, numa cópia em scratchpad. Os 27 arquivos foram restaurados do HEAD (que era igual à árvore antes da exclusão). Validação do "antes": a lista de chunks e os 1.511.037 bytes são idênticos aos medidos no início.
 - Resultado: as quatro capturas têm o mesmo hash SHA-256 antes e depois. Comparei os dois arquivos de 390 claro e 1280 escuro com `cmp`: idênticos byte a byte.
 - Sem rolagem horizontal: `scrollWidth` igual a `clientWidth` (390 e 1280) nas quatro.
-- Script descartável, fora do repositório: `C:\Users\vitor\AppData\Local\Temp\claude\d3173e2dd37df12c\a850f7a6-2f64-49ed-880d-bc25fce97512\scratchpad\capturas-app.cjs`.
+- Script descartável, fora do repositório: `<pasta temporária local>\capturas-app.cjs`.
 
 **Git.** `git status --short` antes e depois: a diferença traz só as 26 exclusões, `AccountHomeContent.tsx` e os 7 docs. Nenhuma alteração em `server/`, `tests/`, `scripts/`, `public/`, `package.json`, `src/App.tsx`, `src/pages/MemberHome.tsx`, `src/pages/Home.tsx` ou `src/components/NavigationIntent.tsx`. O `qa-etapa2f-2026-11-17.md` em `docs/harness/relatos/` é de outro executor.
 

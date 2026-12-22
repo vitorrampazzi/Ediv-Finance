@@ -1,6 +1,6 @@
 # Relato: color-scheme only light (23/11/2026)
 
-Responsável: Frontend (Pincel). Worktree: `.claude/worktrees/color-scheme-2026-11-23`. Branch `vitorrampazzi/color-scheme-only-light-2026-11-23`, HEAD `cb8eb34`. Sem commit, push, claim no harness ou alteração de `docs/harness/state.json`.
+Responsável: Frontend (Pincel). Worktree: `<worktrees locais>/color-scheme-2026-11-23`. Branch `vitorrampazzi/color-scheme-only-light-2026-11-23`, HEAD `cb8eb34`. Sem commit, push, claim no harness ou alteração de `docs/harness/state.json`.
 
 ## Objetivo
 
